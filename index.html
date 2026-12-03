@@ -1292,6 +1292,16 @@ input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-an
 .ins.actw{grid-template-columns:1fr}
 @media(min-width:801px){.items .kgrid.k6.actg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:1180px){.items .kgrid.k6.actg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Educlawd CRM · Excel upload report */
+.iog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.iol{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:13px;padding:10px 12px;box-shadow:0 1px 3px rgba(120,80,30,.07)}
+.iol b{display:block;font-size:24px;font-weight:800;letter-spacing:-.5px;line-height:1.1;color:var(--c)}
+.iol small{display:block;font-size:11.5px;font-weight:600;color:var(--mute);margin-top:2px}
+.iom{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 10px}
+.iom div{font-size:12.5px;line-height:1.6;color:var(--mute);border-bottom:1px solid var(--line);padding:3px 0}
+.iom div:last-child{border-bottom:0}
+.ioerr{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fde4d6;border:1px solid #f3b79a;color:#9a3412;font-size:13.5px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -1300,7 +1310,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-an
 <div class="app">
   <section class="card" id="list">
     <nav class="tabs gnav" id="gnav"></nav>
-    <div class="topbar"><div id="greet"></div><div class="row" id="sbar"><input id="q" placeholder="Search school, city, board…" style="flex:1"><button id="add" class="plus" aria-label="Add school" title="Add school"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button id="xexp" class="xplus" aria-label="Export to Excel" title="Export to Excel" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M5 21h14"/></svg></button></div></div>
+    <div class="topbar"><div id="greet"></div><div class="row" id="sbar"><input id="q" placeholder="Search school, city, board…" style="flex:1"><button id="add" class="plus" aria-label="Add school" title="Add school"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button id="xexp" class="xplus" aria-label="Download as Excel" title="Download as Excel" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M5 21h14"/></svg></button><button id="ximp" class="xplus" aria-label="Upload from Excel" title="Upload from Excel" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9m0 0-4.5 4.5M12 9l4.5 4.5M5 3h14"/></svg></button></div></div>
     <div class="items" id="items"></div>
   </section>
   <section class="card" id="detail"></section>
@@ -1915,41 +1925,303 @@ function xlsxSave(base,sheets){
   toast("📥","Excel file downloaded · "+sheets.length+(sheets.length>1?" sheets":" sheet"));
 }
 const CST_L={draft:"Not sent",sent:"Awaiting approval",approved:"Approved (to pay)",paid:"Paid",rejected:"Rejected"};
-function exportClaims(){
-  const list=(isAdmin()?claims.filter(c=>clmSt(c)!=="draft"||c.byId===me.id):clmMine()).slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-  xlsxSave(isAdmin()?"Expense-claims":"My-expenses",[{name:"Expense claims",cols:[{h:"Date",w:13},{h:"Member",w:20},{h:"Category",w:14},{h:"Description",w:36},{h:"Amount (₹)",w:13},{h:"Status",w:18},{h:"Sent on",w:18},{h:"Decided on",w:18},{h:"Decided by",w:18},{h:"Remark",w:30},{h:"Paid on",w:13},{h:"Payment mode",w:14},{h:"Reference",w:18}],
-    rows:list.map(c=>[xDD(c.date),clmWho(c),c.cat||"",xW(c.note||""),xR(c.amount),CST_L[clmSt(c)]||clmSt(c),xDT(c.sentAt),xDT(c.decidedAt),c.decidedBy||"",xW(c.remark||""),xDD(c.paidOn),c.payMode||"",c.payRef||""])}]);
+/*IO-START*/
+/* Educlawd CRM · Excel download and upload for every module.
+   Every sheet leads with an ID column. A row whose ID is already here updates
+   that record; a row with a blank ID is added as a new one. Blank cells leave
+   the existing value alone, and the greyed columns on the sheet are worked out
+   by the app, so they are ignored when a file is read back. */
+
+/* ---- read a .xlsx back into rows of text ---- */
+async function xlsxRows(file){
+  const buf=new Uint8Array(await file.arrayBuffer());
+  if(buf.length<22||buf[0]!==0x50||buf[1]!==0x4b)throw new Error("notxlsx");
+  const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength),dec=new TextDecoder();
+  let eo=-1;for(let i=buf.length-22;i>=0&&i>buf.length-66000;i--)if(dv.getUint32(i,true)===0x06054b50){eo=i;break}
+  if(eo<0)throw new Error("notxlsx");
+  const n=dv.getUint16(eo+10,true),ent={};let p=dv.getUint32(eo+16,true);
+  for(let k=0;k<n&&p+46<=buf.length;k++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    ent[dec.decode(buf.subarray(p+46,p+46+nl))]={meth,csz,lo};p+=46+nl+el+cl;
+  }
+  const read=async nm=>{const e=ent[nm];if(!e)return"";
+    const nl=dv.getUint16(e.lo+26,true),el=dv.getUint16(e.lo+28,true),st=e.lo+30+nl+el,raw=buf.subarray(st,st+e.csz);
+    if(e.meth===0)return dec.decode(raw);
+    if(e.meth!==8||typeof DecompressionStream!=="function")throw new Error("zipped");
+    const s=new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return dec.decode(await new Response(s).arrayBuffer())};
+  const P=new DOMParser(),sx=await read("xl/sharedStrings.xml");
+  const shared=sx?[...P.parseFromString(sx,"application/xml").getElementsByTagName("si")].map(si=>[...si.getElementsByTagName("t")].map(t=>t.textContent).join("")):[];
+  const names=Object.keys(ent).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>(+/(\d+)/.exec(a)[1])-(+/(\d+)/.exec(b)[1]));
+  if(!names.length)throw new Error("notxlsx");
+  const doc=P.parseFromString(await read(names[0]),"application/xml"),out=[];
+  [...doc.getElementsByTagName("row")].forEach(r=>{
+    const cells=[];
+    [...r.getElementsByTagName("c")].forEach(c=>{
+      const m=/^([A-Z]+)/.exec(c.getAttribute("r")||"");
+      const ci=m?m[1].split("").reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1:cells.length;
+      const t=c.getAttribute("t");let v="";
+      if(t==="inlineStr"){const is=c.getElementsByTagName("is")[0];v=is?[...is.getElementsByTagName("t")].map(x=>x.textContent).join(""):""}
+      else{const vn=c.getElementsByTagName("v")[0],raw=vn?vn.textContent:"";v=t==="s"?(shared[+raw]||""):raw}
+      cells[ci]=v==null?"":String(v);
+    });
+    for(let i=0;i<cells.length;i++)if(cells[i]==null)cells[i]="";
+    out.push(cells);
+  });
+  return out;
 }
-function exportFinance(){
-  if(!isAdmin())return;
-  const inM=d=>exm==="all"||monKey(d)===exm;
-  const rows=[];
-  outRecs().forEach(e=>rows.push([xDD(e.date),"Expense",catLabel(e),e.title||"",e.paidTo||"",e.mode||"",e.ref||"",xW(e.notes||""),xR(-(+e.amount||0))]));
-  claimExp().forEach(e=>rows.push([xDD(e.date),"Expense","Expense Claims",e.n+" claim"+(e.n===1?"":"s"),e.paidTo||"",e.mode||"",e.ref||"","",xR(-(+e.amount||0))]));
-  inRecs().forEach(e=>rows.push([xDD(e.date),"Income",catLabel(e),e.title||"",e.paidTo||"",e.mode||"",e.ref||"",xW(e.notes||""),xR(+e.amount||0)]));
-  incList().forEach(x=>rows.push([xDD(x.date),"Income","Educlawd (payment plan)","Installment "+x.k+" of "+x.n,x.title||"",x.mode||"",x.ref||"","",xR(+x.amount||0)]));
-  const sel=rows.filter(r=>inM(r[0].v)).sort((a,b)=>(b[0].v||"").localeCompare(a[0].v||""));
-  const M=new Map();rows.forEach(r=>{const k=monKey(r[0].v)||"—",m=M.get(k)||{i:0,o:0,n:0};r[8].v>=0?m.i+=r[8].v:m.o+=-r[8].v;m.n++;M.set(k,m)});
-  const mon=[...M.keys()].sort().reverse().map(k=>{const m=M.get(k);return[k==="—"?"No date":monLabel(k),m.n,xR(m.i),xR(m.o),xR(m.i-m.o)]});
-  const C=new Map();sel.forEach(r=>{const k=r[1]+"|"+r[2],c=C.get(k)||{t:r[1],c:r[2],n:0,v:0};c.n++;c.v+=Math.abs(r[8].v);C.set(k,c)});
-  const cats=[...C.values()].sort((a,b)=>a.t.localeCompare(b.t)||b.v-a.v).map(c=>[c.t,c.c,c.n,xR(c.v)]);
-  xlsxSave("Finance"+(exm==="all"?"":"_"+exm),[
-    {name:"Transactions",cols:[{h:"Date",w:13},{h:"Type",w:10},{h:"Category",w:22},{h:"Title",w:28},{h:"Paid to / Received from",w:28},{h:"Mode",w:14},{h:"Reference",w:18},{h:"Notes",w:32},{h:"Amount (₹)",w:14}],rows:sel},
-    {name:"By category",cols:[{h:"Type",w:10},{h:"Category",w:26},{h:"Transactions",w:13},{h:"Total (₹)",w:15}],rows:cats},
-    {name:"Monthly summary",cols:[{h:"Month",w:18},{h:"Transactions",w:13},{h:"Income (₹)",w:15},{h:"Expense (₹)",w:15},{h:"Net (₹)",w:15}],rows:mon}]);
+/* ---- turning sheet text back into values ---- */
+const ioTxt=v=>String(v==null?"":v).replace(/ /g," ").trim();
+const ioNum=v=>{const s=ioTxt(v).replace(/[^0-9.\-]/g,"");return s===""||!isFinite(+s)?null:+s};
+const ioYes=v=>{const s=ioTxt(v).toLowerCase();return s?!/^(n|no|false|0|without|excl)/.test(s):null};
+const ioDate=v=>{const s=ioTxt(v);if(!s)return"";
+  if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);
+  const n=+s;if(isFinite(n)&&n>10000&&n<90000)return new Date(Math.round((n-25569)*864e5)).toISOString().slice(0,10);
+  const d=new Date(s);return isNaN(d)?"":new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const ioDT=v=>{const s=ioTxt(v);if(!s)return"";
+  const n=+s;if(isFinite(n)&&n>10000&&n<90000)return new Date(Math.round((n-25569)*864e5)).toISOString();
+  const d=new Date(s);return isNaN(d)?"":d.toISOString()};
+const ioHead=s=>ioTxt(s).toLowerCase().replace(/\s*\(.*$/,"").replace(/[^a-z0-9]+/g," ").trim();
+const ioPick=(l,opts,dflt)=>{const s=ioTxt(l).toLowerCase();if(!s)return"";
+  const hit=opts.find(o=>o.toLowerCase()===s)||opts.find(o=>o.toLowerCase().startsWith(s))||opts.find(o=>s.startsWith(o.toLowerCase()));
+  return hit||(dflt===undefined?"":dflt)};
+const ioSchoolByName=(l,m)=>{const s=ioTxt(l).toLowerCase();if(!s)return null;
+  return(m?[...m.values()]:[]).find(x=>(x.name||"").toLowerCase()===s)||schools.find(x=>(x.name||"").toLowerCase()===s)||null};
+const ioMember=l=>{const s=ioTxt(l).toLowerCase();if(!s)return"";const u=team.find(x=>(x.name||"").toLowerCase()===s);return u?u.id:""};
+
+/* ---- what each module puts on its sheet ---- */
+const IOBASIS=["year","month"];
+function ioSchoolCols(){return[{h:"ID",w:15,k:"id"},{h:"School",w:32,k:"name"},{h:"Stage",w:16,k:"stage"},{h:"Priority",w:11,k:"priority"},
+  {h:"Assigned to",w:20,k:"owner"},{h:"Board",w:13,k:"board"},{h:"City",w:16,k:"city"},{h:"State / UT",w:18,k:"state"},{h:"Address",w:34,k:"address"},
+  {h:"Strength (students)",w:16,k:"strength"},{h:"Deal students",w:13,k:"dstu"},{h:"Price per student (₹)",w:18,k:"dprice"},
+  {h:"Billing basis",w:13,k:"dbasis"},{h:"GST",w:9,k:"dgst"},{h:"Signing date",w:13,k:"dsign"}]}
+const IO={
+  home:{file:"Schools",sheet:"Schools",key:"name",
+    cols:ioSchoolCols,
+    rows:()=>schools.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(s=>{const d=s.deal||{};
+      return[s.id,s.name||"",s.stage||"Lead",s.priority||"",owner(s)==="none"?"":salesOf(s),s.board||"",s.city||"",s.state||"",xW(s.address||""),
+        s.strength?+s.strength:"",d.students?+d.students:"",d.price?xR(d.price):"",d.price?(d.basis||"year"):"",d.price?((d.gst||"yes")==="no"?"No":"Yes"):"",xDD(d.signing)]}),
+    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]};
+      R.forEach((row,i)=>{const v=g(row),name=ioTxt(v("name")),id=ioTxt(v("id"));
+        if(!name&&!id){r.skip++;return}
+        const old=id?schools.find(x=>x.id===id):null;
+        if(id&&!old){r.msgs.push("Row "+(i+2)+": no school with ID "+id);r.skip++;return}
+        if(!old&&!name){r.msgs.push("Row "+(i+2)+": a new school needs a name");r.skip++;return}
+        const o=old?structuredClone(old):{id:uid(),stage:"Lead",contacts:[],tasks:[],timeline:[],created:new Date().toISOString(),createdBy:me?me.name:undefined,createdById:me?me.id:undefined};
+        const put=(k,val)=>{if(val!==""&&val!=null)o[k]=val};
+        put("name",name);put("board",ioTxt(v("board")));put("city",ioTxt(v("city")));put("state",ioTxt(v("state")));put("address",ioTxt(v("address")));
+        const st=ioPick(v("stage"),STAGES);if(st)o.stage=st;
+        const pr=ioPick(v("priority"),PRIOS);if(pr)o.priority=pr;else if(ioTxt(v("priority")))delete o.priority;
+        const sr=ioNum(v("strength"));if(sr!=null)o.strength=String(sr);
+        const ow=ioMember(v("owner"));if(ow&&isAdmin()&&ow!==(o._owner||o.createdById))o._assign=ow;
+        const d={...(o.deal||{})},ds=ioNum(v("dstu")),dp=ioNum(v("dprice")),db=ioPick(v("dbasis"),IOBASIS),dg=ioYes(v("dgst")),dn=ioDate(v("dsign"));
+        if(ds!=null)d.students=ds;if(dp!=null)d.price=dp;if(db)d.basis=db;if(dg!=null)d.gst=dg?"yes":"no";if(dn)d.signing=dn;
+        if(Object.keys(d).length)o.deal=d;
+        if(!old){r.add++;if(me)log(o,"Update","School added from an Excel upload")}else r.upd++;
+        save(o)});
+      return r}},
+  contacts:{file:"Contacts",sheet:"Contacts",key:"name",
+    cols:()=>[{h:"ID",w:15,k:"id"},{h:"School ID",w:15,k:"sid"},{h:"School",w:30,k:"school"},{h:"Name",w:24,k:"name"},{h:"Role",w:20,k:"role"},{h:"Phone",w:15,k:"phone"},{h:"Email",w:26,k:"email"}],
+    rows:()=>{const o=[];schools.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")).forEach(s=>(s.contacts||[]).forEach(c=>o.push([c.id,s.id,s.name||"",c.name||"",c.role||"",c.phone||"",c.email||""])));return o},
+    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]},touched=new Map();
+      R.forEach((row,i)=>{const v=g(row),nm=ioTxt(v("name")),sid=ioTxt(v("sid")),id=ioTxt(v("id"));
+        if(!nm&&!id){r.skip++;return}
+        let s=touched.get(sid)||schools.find(x=>x.id===sid);
+        if(!s&&id)s=[...touched.values()].find(x=>(x.contacts||[]).some(c=>c.id===id))||schools.find(x=>(x.contacts||[]).some(c=>c.id===id));
+        if(!s)s=ioSchoolByName(v("school"),touched);
+        if(!s){r.msgs.push("Row "+(i+2)+": no school called \u201c"+(ioTxt(v("school"))||sid||"(blank)")+"\u201d");r.skip++;return}
+        const o=touched.get(s.id)||structuredClone(s);touched.set(s.id,o);o.contacts=o.contacts||[];
+        const old=id?o.contacts.find(c=>c.id===id):null;
+        if(id&&!old){r.msgs.push("Row "+(i+2)+": no contact with ID "+id);r.skip++;return}
+        const c=old||{id:uid()};
+        const put=(k,val)=>{if(val!=="")c[k]=val};
+        put("name",nm);put("role",ioTxt(v("role")));put("phone",ioTxt(v("phone")));put("email",ioTxt(v("email")));
+        if(!c.name){r.msgs.push("Row "+(i+2)+": a new contact needs a name");r.skip++;return}
+        if(!old){o.contacts.push(c);r.add++;log(o,"Update","Contact added: "+c.name+(c.role?" ("+c.role+")":""))}else r.upd++});
+      touched.forEach(o=>save(o));return r}},
+  tasks:{file:"Tasks",sheet:"Tasks",key:"title",
+    cols:()=>[{h:"ID",w:15,k:"id"},{h:"School ID",w:15,k:"sid"},{h:"School",w:28,k:"school"},{h:"Task",w:34,k:"title"},{h:"Type",w:12,k:"type"},
+      {h:"Due",w:18,k:"due"},{h:"Contact",w:20,k:"contact"},{h:"Created by",w:18,k:"by",ro:1},{h:"Reminder",w:10,k:"notify"}],
+    rows:()=>{const o=[];schools.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")).forEach(s=>(s.tasks||[]).slice().sort((a,b)=>(a.due||"").localeCompare(b.due||"")).forEach(t=>{
+      const c=(s.contacts||[]).find(x=>x.id===t.contactId);
+      o.push([t.id,s.id,s.name||"",xW(t.title||""),t.type||"Call",xDT(t.due),c?c.name:(t.contact||""),t.by||"",t.notify?"On":"Off"])}));return o},
+    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]},touched=new Map();
+      R.forEach((row,i)=>{const v=g(row),ti=ioTxt(v("title")),sid=ioTxt(v("sid")),id=ioTxt(v("id"));
+        if(!ti&&!id){r.skip++;return}
+        let s=touched.get(sid)||schools.find(x=>x.id===sid);
+        if(!s&&id)s=[...touched.values()].find(x=>(x.tasks||[]).some(t=>t.id===id))||schools.find(x=>(x.tasks||[]).some(t=>t.id===id));
+        if(!s)s=ioSchoolByName(v("school"),touched);
+        if(!s){r.msgs.push("Row "+(i+2)+": no school called \u201c"+(ioTxt(v("school"))||sid||"(blank)")+"\u201d");r.skip++;return}
+        const o=touched.get(s.id)||structuredClone(s);touched.set(s.id,o);o.tasks=o.tasks||[];
+        const old=id?o.tasks.find(t=>t.id===id):null;
+        if(id&&!old){r.msgs.push("Row "+(i+2)+": no task with ID "+id);r.skip++;return}
+        const t=old||{id:uid(),by:me?me.name:"",byId:me?me.id:""};
+        if(ti)t.title=ti;
+        const ty=ioPick(v("type"),ACT);if(ty)t.type=ty;else if(!t.type)t.type="Call";
+        const du=ioDT(v("due"));if(du)t.due=du;
+        const cn=ioTxt(v("contact"));if(cn){const c=(o.contacts||[]).find(x=>(x.name||"").toLowerCase()===cn.toLowerCase());if(c)t.contactId=c.id}
+        const nt=ioYes(v("notify"));if(nt!=null){if(nt)t.notify=true;else delete t.notify}
+        if(!t.title){r.msgs.push("Row "+(i+2)+": a new task needs a title");r.skip++;return}
+        if(!t.due){r.msgs.push("Row "+(i+2)+": a new task needs a due date");r.skip++;return}
+        if(!old){o.tasks.push(t);r.add++;log(o,"Task",(t.type||"Call")+" task added: "+t.title)}else r.upd++});
+      touched.forEach(o=>save(o));return r}},
+  deals:{file:"Deals",sheet:"Deals",key:"students",
+    cols:()=>[{h:"ID",w:15,k:"id"},{h:"School",w:32,k:"school"},{h:"Stage",w:16,k:"stage"},{h:"Students",w:11,k:"students"},
+      {h:"Price per student (₹)",w:18,k:"price"},{h:"Billing basis",w:13,k:"basis"},{h:"GST",w:9,k:"gst"},{h:"Signing date",w:13,k:"signing"},
+      {h:"Value / year incl. GST (₹)",w:22,k:"val",ro:1},{h:"Assigned to",w:20,k:"owner",ro:1}],
+    rows:()=>schools.filter(s=>s.deal&&s.deal.students&&s.deal.price).sort((a,b)=>insVal(b)-insVal(a)).map(s=>{const d=s.deal;
+      return[s.id,s.name||"",s.stage||"Lead",+d.students,xR(d.price),d.basis||"year",(d.gst||"yes")==="no"?"No":"Yes",xDD(d.signing),xR(insVal(s)),owner(s)==="none"?"":salesOf(s)]}),
+    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]};
+      R.forEach((row,i)=>{const v=g(row),id=ioTxt(v("id"));
+        const old=(id?schools.find(x=>x.id===id):null)||ioSchoolByName(v("school"));
+        if(!old){if(!id&&!ioTxt(v("school"))){r.skip++;return}r.msgs.push("Row "+(i+2)+": no school called \u201c"+(ioTxt(v("school"))||id)+"\u201d \u2014 add it on the Schools sheet first");r.skip++;return}
+        const o=structuredClone(old),d={...(o.deal||{})};
+        const st=ioPick(v("stage"),STAGES),ds=ioNum(v("students")),dp=ioNum(v("price")),db=ioPick(v("basis"),IOBASIS),dg=ioYes(v("gst")),dn=ioDate(v("signing"));
+        if(ds!=null)d.students=ds;if(dp!=null)d.price=dp;if(db)d.basis=db;if(dg!=null)d.gst=dg?"yes":"no";if(dn)d.signing=dn;
+        o.deal=d;
+        if(st&&st!==(o.stage||"Lead")){o.stage=st;log(o,"Update","Stage changed to "+st)}
+        const had=old.deal&&old.deal.students&&old.deal.price;
+        if(had)r.upd++;else{r.add++;log(o,"Deal",(d.students||0)+" students × "+inr(d.price||0)+" per "+((d.basis||"year")==="month"?"month":"year"))}
+        save(o)});
+      return r}},
+  claims:{file:"Expenses",sheet:"Expenses",key:"amount",admin:false,
+    cols:()=>[{h:"ID",w:15,k:"id"},{h:"Date",w:13,k:"date"},{h:"Member",w:20,k:"who",ro:1},{h:"Category",w:16,k:"cat"},
+      {h:"Description",w:36,k:"note"},{h:"Amount (₹)",w:13,k:"amount"},{h:"Status",w:18,k:"status",ro:1},{h:"Sent on",w:18,k:"sentAt",ro:1},
+      {h:"Decided on",w:18,k:"decidedAt",ro:1},{h:"Decided by",w:18,k:"decidedBy",ro:1},{h:"Remark",w:28,k:"remark",ro:1},
+      {h:"Paid on",w:13,k:"paidOn",ro:1},{h:"Payment mode",w:14,k:"payMode",ro:1},{h:"Reference",w:18,k:"payRef",ro:1}],
+    rows:()=>(isAdmin()?claims.filter(c=>clmSt(c)!=="draft"||c.byId===me.id):clmMine()).slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""))
+      .map(c=>[c.id,xDD(c.date),clmWho(c),c.cat||"",xW(c.note||""),xR(c.amount),CST_L[clmSt(c)]||clmSt(c),xDT(c.sentAt),xDT(c.decidedAt),c.decidedBy||"",xW(c.remark||""),xDD(c.paidOn),c.payMode||"",c.payRef||""]),
+    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]};
+      R.forEach((row,i)=>{const v=g(row),id=ioTxt(v("id")),amt=ioNum(v("amount")),dt=ioDate(v("date"));
+        if(!id&&amt==null&&!dt){r.skip++;return}
+        const old=id?claims.find(x=>x.id===id):null;
+        if(id&&!old){r.msgs.push("Row "+(i+2)+": no expense with ID "+id);r.skip++;return}
+        if(old&&!isAdmin()&&["sent","approved","paid"].includes(clmSt(old))){r.msgs.push("Row "+(i+2)+": that one has already been sent");r.skip++;return}
+        const c={...(old||{id:uid(),_kind:"claim",status:isAdmin()?"approved":"draft",created:new Date().toISOString(),by:me?me.name:"",byId:me?me.id:""}),_kind:"claim"};
+        if(dt)c.date=dt;if(amt!=null)c.amount=amt;
+        const ct=ioTxt(v("cat"));if(ct)c.cat=ct;
+        const nt=ioTxt(v("note"));if(nt)c.note=nt;
+        if(!c.date){r.msgs.push("Row "+(i+2)+": a new expense needs a date");r.skip++;return}
+        if(!(+c.amount>0)){r.msgs.push("Row "+(i+2)+": a new expense needs an amount above ₹0");r.skip++;return}
+        old?r.upd++:r.add++;saveClaim(c)});
+      return r}},
+  expenses:{file:"Finance",sheet:"Transactions",key:"amount",admin:true,
+    extras(){
+      const inM=d=>exm==="all"||monKey(d)===exm,rows=[];
+      outRecs().forEach(e=>rows.push([xDD(e.date),"Expense",catLabel(e),e.title||"",e.paidTo||"",e.mode||"",e.ref||"",xW(e.notes||""),xR(-(+e.amount||0))]));
+      claimExp().forEach(e=>rows.push([xDD(e.date),"Expense","Expense Claims",e.n+" claim"+(e.n===1?"":"s"),e.paidTo||"",e.mode||"",e.ref||"","",xR(-(+e.amount||0))]));
+      inRecs().forEach(e=>rows.push([xDD(e.date),"Income",catLabel(e),e.title||"",e.paidTo||"",e.mode||"",e.ref||"",xW(e.notes||""),xR(+e.amount||0)]));
+      incList().forEach(x=>rows.push([xDD(x.date),"Income","Educlawd (payment plan)","Installment "+x.k+" of "+x.n,x.title||"",x.mode||"",x.ref||"","",xR(+x.amount||0)]));
+      const sel=rows.filter(r=>inM(r[0].v)).sort((a,b)=>(b[0].v||"").localeCompare(a[0].v||""));
+      const M=new Map();rows.forEach(r=>{const k=monKey(r[0].v)||"\u2014",m=M.get(k)||{i:0,o:0,n:0};r[8].v>=0?m.i+=r[8].v:m.o+=-r[8].v;m.n++;M.set(k,m)});
+      const mon=[...M.keys()].sort().reverse().map(k=>{const m=M.get(k);return[k==="\u2014"?"No date":monLabel(k),m.n,xR(m.i),xR(m.o),xR(m.i-m.o)]});
+      const C=new Map();sel.forEach(r=>{const k=r[1]+"|"+r[2],c=C.get(k)||{t:r[1],c:r[2],n:0,v:0};c.n++;c.v+=Math.abs(r[8].v);C.set(k,c)});
+      const cats=[...C.values()].sort((a,b)=>a.t.localeCompare(b.t)||b.v-a.v).map(c=>[c.t,c.c,c.n,xR(c.v)]);
+      return[{name:"All money in and out",cols:[{h:"Date",w:13},{h:"Type",w:10},{h:"Category",w:22},{h:"Title",w:28},{h:"Paid to / Received from",w:26},{h:"Mode",w:14},{h:"Reference",w:18},{h:"Notes",w:30},{h:"Amount (\u20b9)",w:14}],rows:sel},
+        {name:"By category",cols:[{h:"Type",w:10},{h:"Category",w:26},{h:"Transactions",w:13},{h:"Total (\u20b9)",w:15}],rows:cats},
+        {name:"Monthly summary",cols:[{h:"Month",w:18},{h:"Transactions",w:13},{h:"Income (\u20b9)",w:15},{h:"Expense (\u20b9)",w:15},{h:"Net (\u20b9)",w:15}],rows:mon}]},
+    cols:()=>[{h:"ID",w:15,k:"id"},{h:"Date",w:13,k:"date"},{h:"Type",w:10,k:"type"},{h:"Category",w:22,k:"cat"},{h:"Title",w:28,k:"title"},
+      {h:"Paid to / Received from",w:26,k:"paidTo"},{h:"Mode",w:14,k:"mode"},{h:"Reference",w:18,k:"ref"},{h:"Notes",w:30,k:"notes"},{h:"Amount (₹)",w:14,k:"amount"}],
+    rows:()=>expenses.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""))
+      .map(e=>[e.id,xDD(e.date),flowOf(e)==="in"?"Income":"Expense",catLabel(e),xW(e.title||""),e.paidTo||"",e.mode||"",e.ref||"",xW(e.notes||""),xR(e.amount)]),
+    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]};
+      R.forEach((row,i)=>{const v=g(row),id=ioTxt(v("id")),amt=ioNum(v("amount")),dt=ioDate(v("date"));
+        if(!id&&amt==null&&!dt){r.skip++;return}
+        const old=id?expenses.find(x=>x.id===id):null;
+        if(id&&!old){r.msgs.push("Row "+(i+2)+": no transaction with ID "+id);r.skip++;return}
+        const o={...(old||{id:uid(),_kind:"exp",flow:"out"}),_kind:old?old._kind||"exp":"exp"};
+        const ty=ioTxt(v("type")).toLowerCase();if(ty)o.flow=/^(in|income|credit|receipt)/.test(ty)?"in":"out";
+        if(dt)o.date=dt;if(amt!=null)o.amount=Math.abs(amt);
+        const put=(k,val)=>{if(val!=="")o[k]=val};
+        put("title",ioTxt(v("title")));put("paidTo",ioTxt(v("paidTo")));put("mode",ioTxt(v("mode")));put("ref",ioTxt(v("ref")));put("notes",ioTxt(v("notes")));
+        const cn=ioTxt(v("cat"));
+        if(cn){const c=excats.find(x=>(x.name||"").toLowerCase()===cn.toLowerCase()&&flowOf(x)===o.flow)||excats.find(x=>(x.name||"").toLowerCase()===cn.toLowerCase());
+          if(c)o.catId=c.id;else{o.catId="";o.catName=cn}}
+        if(!o.date){r.msgs.push("Row "+(i+2)+": a new transaction needs a date");r.skip++;return}
+        if(!(+o.amount>0)){r.msgs.push("Row "+(i+2)+": a new transaction needs an amount above ₹0");r.skip++;return}
+        old?r.upd++:r.add++;saveExpDoc(o)});
+      return r}},
+  network:{file:"School-Network",sheet:"School network",key:"person",admin:true,
+    extras(){
+      const inst=[];payments.forEach(p=>{const s=schools.find(x=>x.id===p.schoolId);(p.installments||[]).forEach((i,k)=>{
+        inst.push([s?sidOf(s):"",payName(p),k+1,(p.installments||[]).length,xDD(i.due),xR(i.amount),i.paidOn?"Paid":instSt(i)==="over"?"Overdue":"Pending",xDD(i.paidOn),i.paidOn?xR(paidAmt(i)):"",i.mode||"",i.ref||""])})});
+      inst.sort((a,b)=>String(a[1]).localeCompare(String(b[1]))||a[2]-b[2]);
+      return[{name:"Installments",cols:[{h:"School ID",w:12},{h:"School",w:32},{h:"Installment",w:11},{h:"Of",w:6},{h:"Payment date",w:13},{h:"Amount (\u20b9)",w:14},{h:"Status",w:11},{h:"Paid on",w:13},{h:"Received (\u20b9)",w:14},{h:"Mode",w:14},{h:"Reference",w:18}],rows:inst}]},
+    cols:()=>[{h:"ID",w:15,k:"id"},{h:"School ID",w:12,k:"sid",ro:1},{h:"School",w:30,k:"school"},{h:"Contract starts",w:14,k:"billStart"},
+      {h:"Term (months)",w:13,k:"term"},{h:"Contract ends",w:14,k:"end",ro:1},{h:"Authorised person",w:22,k:"person"},{h:"Designation",w:16,k:"pdesig"},
+      {h:"Phone",w:14,k:"pphone"},{h:"Email",w:24,k:"pemail"},{h:"Contract value (₹)",w:16,k:"tot",ro:1},{h:"Collected (₹)",w:14,k:"paid",ro:1},
+      {h:"Outstanding (₹)",w:15,k:"due",ro:1},{h:"Payment status",w:14,k:"st",ro:1}],
+    rows:()=>{const ST={over:"Overdue",pend:"Pending",done:"Fully paid",none:"No plan"};
+      return wonSchools().slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(s=>{const n=netOf(s),py=netPay(s);
+        return[s.id,sidOf(s),s.name||"",xDD(n.billStart),n.term?+n.term:"",xDD(netEnd(s)),n.person||"",n.pdesig||"",n.pphone||"",n.pemail||"",
+          py?xR(fromP(py.tot)):"",py?xR(fromP(py.paid)):"",py?xR(fromP(py.due)):"",ST[py?py.st:"none"]]})},
+    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]};
+      R.forEach((row,i)=>{const v=g(row),id=ioTxt(v("id"));
+        const old=(id?schools.find(x=>x.id===id):null)||ioSchoolByName(v("school"));
+        if(!old){if(!id&&!ioTxt(v("school"))){r.skip++;return}r.msgs.push("Row "+(i+2)+": no school called \u201c"+(ioTxt(v("school"))||id)+"\u201d");r.skip++;return}
+        const o=structuredClone(old),n={...(o.net||{})};
+        const bs=ioDate(v("billStart"));if(bs)n.billStart=bs;
+        const tm=ioNum(v("term"));if(tm!=null)n.term=tm;
+        const put=(k,val)=>{if(val!=="")n[k]=val};
+        put("person",ioTxt(v("person")));put("pdesig",ioTxt(v("pdesig")));put("pphone",ioTxt(v("pphone")));put("pemail",ioTxt(v("pemail")));
+        o.net=n;r.upd++;save(o)});
+      return r}}
+};
+const ioSpec=k=>IO[k]&&(!IO[k].admin||isAdmin())?IO[k]:null;
+
+/* ---- download ---- */
+function ioDownload(k){
+  const sp=ioSpec(k);if(!sp)return;
+  const rows=sp.rows(),extra=sp.extras?sp.extras():[];
+  if(!rows.length&&!extra.some(s=>s.rows.length)){toast("📭","Nothing to download here yet");return}
+  xlsxSave(sp.file,[{name:sp.sheet,cols:sp.cols(),rows},...extra]);
 }
-function exportNetwork(){
-  if(!isAdmin())return;
-  const won=wonSchools().slice().sort((a,b)=>(+(sidOf(a).match(/\d+$/)||[1e9])[0])-(+(sidOf(b).match(/\d+$/)||[1e9])[0]));
-  const ST={over:"Overdue",pend:"Pending",done:"Fully paid",none:"No plan"};
-  const net=won.map(s=>{const n=netOf(s),py=netPay(s),end=netEnd(s);return[sidOf(s),s.name||"",s.city||"",s.state||"",s.board||"",salesOf(s),xDD(s.deal&&s.deal.signing),xDD(n.billStart),xDD(end),n.term?+n.term:"",n.person||"",n.pdesig||"",n.pphone||"",n.pemail||"",
-    py?xR(fromP(py.tot)):"",py?xR(fromP(py.paid)):"",py?xR(fromP(py.due)):"",py&&py.next?xDD(py.next.due):"",ST[py?py.st:"none"],py?py.n:0]});
-  const inst=[];payments.forEach(p=>{const s=schools.find(x=>x.id===p.schoolId);(p.installments||[]).forEach((i,k)=>{inst.push([s?sidOf(s):"",payName(p),k+1,(p.installments||[]).length,xDD(i.due),xR(i.amount),i.paidOn?"Paid":instSt(i)==="over"?"Overdue":"Pending",xDD(i.paidOn),i.paidOn?xR(paidAmt(i)):"",i.mode||"",i.ref||""])})});
-  inst.sort((a,b)=>String(a[1]).localeCompare(String(b[1]))||a[2]-b[2]);
-  xlsxSave("School-Network",[
-    {name:"School network",cols:[{h:"School ID",w:12},{h:"School",w:32},{h:"City",w:16},{h:"State / UT",w:18},{h:"Board",w:14},{h:"Sales person",w:18},{h:"Signed",w:13},{h:"Contract starts",w:14},{h:"Contract ends",w:14},{h:"Term (months)",w:12},{h:"Authorised person",w:22},{h:"Designation",w:16},{h:"Phone",w:14},{h:"Email",w:26},{h:"Contract value (₹)",w:16},{h:"Collected (₹)",w:15},{h:"Outstanding (₹)",w:15},{h:"Next due",w:13},{h:"Payment status",w:14},{h:"Plans",w:8}],rows:net},
-    {name:"Installments",cols:[{h:"School ID",w:12},{h:"School",w:32},{h:"Installment",w:11},{h:"Of",w:6},{h:"Payment date",w:13},{h:"Amount (₹)",w:14},{h:"Status",w:11},{h:"Paid on",w:13},{h:"Received (₹)",w:14},{h:"Mode",w:14},{h:"Reference",w:18}],rows:inst}]);
+/* ---- upload ---- */
+async function ioUpload(k,file){
+  const sp=ioSpec(k);if(!sp||!file)return;
+  let grid;
+  try{grid=await xlsxRows(file)}
+  catch(e){return ioReport(sp,null,e.message==="zipped"
+    ?"This browser cannot open a compressed Excel file. Open it in Excel, choose Save As and pick Excel Workbook, then try again."
+    :"That is not an Excel (.xlsx) file. Download the sheet first and fill that in.")}
+  const hdr=(grid.find(r=>r.some(c=>ioTxt(c)))||[]).map(ioHead);
+  const cols=sp.cols(),idx={};
+  cols.forEach(c=>{const i=hdr.indexOf(ioHead(c.h));if(i>=0)idx[c.k]=i});
+  /* how well the header row fits this sheet, and whether another module fits it better */
+  const sc=sx=>{const cs=sx.cols().filter(c=>!c.ro),m=cs.filter(c=>hdr.indexOf(ioHead(c.h))>=0).length;return cs.length?m/cs.length:0};
+  const mine=sc(sp);let best="",bs=mine;
+  Object.keys(IO).forEach(o=>{if(o===k)return;const v=sc(IO[o]);if(v>bs+0.001){bs=v;best=o}});
+  if(idx.id==null||mine<0.6||best)
+    return ioReport(sp,null,best
+      ?"This looks like the "+IO[best].sheet+" sheet, not "+sp.sheet+". Open that module and upload it there."
+      :"This file does not match the "+sp.sheet+" sheet. Download the sheet from this module and fill in that file.");
+  const g=row=>key=>idx[key]==null?"":(row[idx[key]]==null?"":row[idx[key]]);
+  const start=grid.indexOf(grid.find(r=>r.some(c=>ioTxt(c))))+1;
+  const body=grid.slice(start).filter(r=>r.some(c=>ioTxt(c)));
+  if(!body.length)return ioReport(sp,null,"That file has a header row but no data under it.");
+  let res;
+  try{res=sp.apply(body,g)}catch(e){return ioReport(sp,null,"Could not read that file: "+(e&&e.message||e))}
+  ioReport(sp,res);
 }
+function ioReport(sp,res,errMsg){
+  const line=(n,l,c)=>`<div class="iol" style="--c:${c}"><b>${n}</b><small>${l}</small></div>`;
+  if(!res)return modal(`<h3>${esc(sp.sheet)} upload</h3><div class="ioerr">${esc(errMsg)}</div><div class="row" style="margin-top:14px"><button data-m="close">Close</button></div>`,"side");
+  const tot=res.add+res.upd;
+  modal(`<h3>${esc(sp.sheet)} upload</h3>
+    <div class="iog">${line(res.add,"added","#16a34a")}${line(res.upd,"updated","#2563eb")}${line(res.skip,"skipped","#8a7560")}</div>
+    ${res.msgs.length?`<div class="dl2 hl" style="margin-top:14px">Rows that were not read <span class="cnt">${res.msgs.length}</span></div><div class="iom">${res.msgs.slice(0,40).map(m=>`<div>${esc(m)}</div>`).join("")}${res.msgs.length>40?`<div>…and ${res.msgs.length-40} more</div>`:""}</div>`:""}
+    <div class="row" style="margin-top:14px"><button data-m="close">Done</button></div>`,"side");
+  if(tot)toast("📤",tot+" row"+(tot===1?"":"s")+" saved · "+res.add+" added, "+res.upd+" updated");
+}
+function ioPickFile(k){
+  const sp=ioSpec(k);if(!sp)return;
+  const f=document.createElement("input");f.type="file";f.accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  f.style.display="none";document.body.appendChild(f);
+  f.addEventListener("change",()=>{const file=f.files&&f.files[0];f.remove();if(file)ioUpload(k,file)});
+  f.click();
+}
+/*IO-END*/
 /*EXPORT-END*/
 
 /* Educlawd CRM · Team members: list, add / edit / remove users */
@@ -2187,7 +2459,7 @@ function render0(){
   const f=filter.toLowerCase(),n=allTasks().length;
   $("#q").placeholder=PH[gtab];$("#add").style.display=gtab==="home"||gtab==="network"||gtab==="expenses"||gtab==="claims"?"":"none";$("#add").title=$("#add").ariaLabel=gtab==="network"?"Add payment plan":gtab==="claims"?"Record an expense":gtab==="expenses"?"Record expense or income":"Add school";$("#sbar").style.display=gtab==="tasks"||gtab==="team"||gtab==="reports"||gtab==="profile"?"none":"";
   $("#greet").innerHTML=gtab==="home"?greetHtml():"";
-  $("#xexp").style.display=gtab==="claims"||(isAdmin()&&(gtab==="expenses"||gtab==="network"))?"":"none";
+  const ioOn=!!ioSpec(gtab);$("#xexp").style.display=ioOn?"":"none";$("#ximp").style.display=ioOn?"":"none";
   const msl=[...document.querySelectorAll("#items .mstrip")].map(x=>x.scrollLeft); // keep the month strip where it was
   $("#items").innerHTML=({home:homeView,tasks:tasksView,contacts:contactsView,deals:dealsView,team:teamView,reports:analyticsView,expenses:expensesView,network:networkView,claims:claimsView,profile:profileView}[gtab])(f);
   document.querySelectorAll("#items .mstrip").forEach((x,k)=>{if(msl[k])x.scrollLeft=msl[k];const on=x.querySelector("button.on");if(on&&(on.offsetLeft<x.scrollLeft||on.offsetLeft+on.offsetWidth>x.scrollLeft+x.clientWidth))on.scrollIntoView({block:"nearest",inline:"nearest"})});
@@ -3485,7 +3757,8 @@ function onClick(e){
   if(g("data-adduser"))return userForm();
   if(el=g("data-edituser"))return userForm(team.find(x=>x.id===el.dataset.edituser));
   if(el=g("data-mtog"))return toggleUser(el);
-  if(t.closest&&t.closest("#xexp"))return gtab==="claims"?exportClaims():gtab==="expenses"?exportFinance():gtab==="network"?exportNetwork():undefined;
+  if(t.closest&&t.closest("#xexp"))return ioDownload(gtab);
+  if(t.closest&&t.closest("#ximp"))return ioPickFile(gtab);
   if(t.closest&&t.closest("#add"))return gtab==="network"?payForm(null,!psel&&schools.some(x=>x.id===nsel&&x.stage==="Won")&&!payments.some(p=>p.schoolId===nsel)?nsel:""):gtab==="expenses"?expForm():gtab==="claims"?clmForm():schoolForm();
   if(el=g("data-dt")){dtab=el.dataset.dt;return render()}
   if(el=g("data-iview")){an.view=el.dataset.iview;return render()}
