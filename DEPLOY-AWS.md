@@ -11,7 +11,7 @@ Budget about an hour, most of it waiting for things to install.
 ## What you end up with
 
 ```
-        https://<ip>.sslip.io
+        https://3-108-70-88.sslip.io
                  |
             nginx :443          TLS, renews itself
                  |
@@ -22,7 +22,7 @@ Budget about an hour, most of it waiting for things to install.
       nightly dump -> /var/backups/educlawd
 ```
 
-Roughly **$9 a month** in Mumbai on `t4g.micro`, or **$13** on `t4g.small`:
+This build runs about **$13 a month** in Mumbai on `t4g.small`:
 
 | | `t4g.micro` | `t4g.small` |
 |---|---|---|
@@ -49,12 +49,14 @@ EC2 → **Launch instance**.
 |---|---|
 | Name | `educlawd-crm` |
 | AMI | **Ubuntu Server 24.04 LTS**, architecture **64-bit (Arm)** |
-| Instance type | **t4g.micro** (2 vCPU, 1 GB) |
+| Instance type | **t4g.small** (2 vCPU, 2 GB) |
 | Key pair | create one, download the `.pem`, keep it safe |
 | Storage | **12 GiB gp3** |
 | Credit specification | **Standard** (untick "Unlimited") |
 
-Pick the region closest to you — `ap-south-1` (Mumbai) if you are in India.
+Region: **ap-south-1 (Mumbai)**. Check the selector in the top-right of the
+console before you start — it keeps whichever region you used last, and it is
+easy to build the whole stack somewhere else without noticing.
 
 ### Why micro, and why not nano
 
@@ -64,8 +66,8 @@ Sized for two users and near-zero traffic:
 | | Memory | ap-south-1 | Verdict |
 |---|---|---|---|
 | `t4g.nano` | 0.5 GB | ~$2.04/mo | Too tight. MySQL 8 on its own wants ~250 MB; add Node, nginx and Ubuntu and you are at the ceiling before a single request. It will swap constantly and eventually the kernel kills the database. |
-| **`t4g.micro`** | **1 GB** | **~$4.09/mo** | **This one.** Everything running comes to roughly 470 MB, leaving about half the box free. |
-| `t4g.small` | 2 GB | ~$8.18/mo | Twice the price for headroom two users will never touch. |
+| `t4g.micro` | 1 GB | ~$4.09/mo | Enough. Everything running comes to roughly 470 MB, so about half the box stays free. |
+| **`t4g.small`** | **2 GB** | **~$8.18/mo** | **This build.** Twice the price of micro for headroom two users will not touch, but it removes any memory question. |
 
 Those are on-demand prices from [Holori's ap-south-1 calculator](https://calculator.holori.com/aws/ec2/t4g.nano/ap-south-1);
 check the [AWS pricing page](https://aws.amazon.com/ec2/pricing/on-demand/) for
@@ -81,8 +83,15 @@ which silently bills extra if you ever burst past the baseline for long. At this
 traffic you will never come close, and Standard means a runaway process shows up
 as a slow server rather than a surprise invoice.
 
-If it ever does feel slow, stop the instance, change the type to `t4g.small`,
-and start it again — the disk, the IP and the data all stay as they are.
+Resizing either way is easy later: stop the instance, change the type, start it
+again. The disk, the Elastic IP and the data all stay as they are. So if this
+box looks idle in a few months, dropping to `t4g.micro` halves the instance
+line, and `setup-server.sh` would retune MySQL for it if you ever reran it.
+
+**If the launch fails with "Insufficient capacity"**, that is AWS having no free
+hardware of that type in the Availability Zone it picked — not a limit on your
+account, so do not request a quota increase. Go back to Network settings, set
+**Subnet** to a specific one to pin a different zone, and try again.
 
 ### Security group
 
@@ -119,14 +128,31 @@ instance does not release it.
 
 ## 2 · Set the box up
 
-```bash
-ssh -i educlawd.pem ubuntu@<elastic-ip>
+From PowerShell, in the folder holding the key. The two `icacls` lines are
+Windows' equivalent of `chmod 400` — without them SSH refuses the key with
+`UNPROTECTED PRIVATE KEY FILE`.
 
-git clone https://github.com/Bhatsumair/EduclawdCRM.git /tmp/crm
+```powershell
+icacls .\educlawd.pem /inheritance:r
+icacls .\educlawd.pem /grant:r "$($env:USERNAME):(R)"
+ssh -i .\educlawd.pem ubuntu@3.108.70.88
+```
+
+Say `yes` to the host fingerprint the first time. On a Mac or Linux it is
+`chmod 400 educlawd.pem` instead, then the same `ssh` line.
+
+Then on the instance:
+
+```bash
+git clone -b claude/deals-stage-filter https://github.com/Bhatsumair/EduclawdCRM.git /tmp/crm
 sudo bash /tmp/crm/deploy/aws/setup-server.sh
 ```
 
-Ten minutes or so. It installs Node 20, MySQL 8 and nginx, makes the `educlawd`
+> The `-b` flag is needed while `deploy/aws/` lives only on that branch. Once it
+> is merged to `main`, drop it. Check with `ls /tmp/crm/deploy/aws/` — seven
+> files should be there.
+
+Ten minutes or so. It installs Node 24, MySQL 8 and nginx, makes the `educlawd`
 database and a user for it, clones the app to `/opt/educlawd`, and writes the
 settings to `/etc/educlawd/env` — which is root-only, because it holds the
 database password. It generates that password itself; you never have to pick one.
@@ -189,14 +215,14 @@ Let's Encrypt will issue a certificate for it.
 Write your Elastic IP with dashes instead of dots:
 
 ```bash
-# Elastic IP 13.234.56.78  ->  13-234-56-78.sslip.io
-sudo bash /opt/educlawd/deploy/aws/setup-tls.sh 13-234-56-78.sslip.io
+# Elastic IP 3.108.70.88  ->  3-108-70-88.sslip.io
+sudo bash /opt/educlawd/deploy/aws/setup-tls.sh 3-108-70-88.sslip.io
 ```
 
 That configures nginx, fetches the certificate, turns on the redirect from HTTP,
 and checks that renewal works. Certbot renews on its own from then on.
 
-Open `https://13-234-56-78.sslip.io` and sign in.
+Open `https://3-108-70-88.sslip.io` and sign in.
 
 **Why not just the IP.** No certificate authority will issue for a bare IP
 address, and without HTTPS the browser refuses to register a service worker —
@@ -237,7 +263,7 @@ Once that checklist is clean:
 
 A browser keeps a site's service worker, its storage and its push subscription
 against the **origin**, so `your-app.up.railway.app` and
-`13-234-56-78.sslip.io` are two unrelated sites as far as the phone is
+`3-108-70-88.sslip.io` are two unrelated sites as far as the phone is
 concerned. The data is all on the server, so nothing is lost, but every phone
 has to install the app again and switch notifications back on. There is no way
 round this short of moving a domain you already own.
