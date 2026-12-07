@@ -22,8 +22,8 @@ Budget about an hour, most of it waiting for things to install.
       nightly dump -> /var/backups/educlawd
 ```
 
-Roughly **$13–16 a month**: `t4g.small` is about $12, the 20 GB disk about $1.60,
-and the Elastic IP is free while it is attached to a running instance.
+Roughly **$5 a month** in Mumbai: `t4g.micro` is about $4.10, a 12 GB disk about
+$1.10, and the Elastic IP is free while it is attached to a running instance.
 
 ---
 
@@ -35,15 +35,40 @@ EC2 → **Launch instance**.
 |---|---|
 | Name | `educlawd-crm` |
 | AMI | **Ubuntu Server 24.04 LTS**, architecture **64-bit (Arm)** |
-| Instance type | **t4g.small** (2 vCPU, 2 GB) |
+| Instance type | **t4g.micro** (2 vCPU, 1 GB) |
 | Key pair | create one, download the `.pem`, keep it safe |
-| Storage | **20 GiB gp3** |
+| Storage | **12 GiB gp3** |
+| Credit specification | **Standard** (untick "Unlimited") |
 
 Pick the region closest to you — `ap-south-1` (Mumbai) if you are in India.
 
-`t4g.micro` at 1 GB is half the price and will run this, but MySQL and Node
-together on 1 GB leaves very little headroom. Start at `small`; you can resize
-down later from a stopped instance if it looks idle.
+### Why micro, and why not nano
+
+The `g` in `t4g` is Graviton, so these are already the cheap ARM instances.
+Sized for two users and near-zero traffic:
+
+| | Memory | ap-south-1 | Verdict |
+|---|---|---|---|
+| `t4g.nano` | 0.5 GB | ~$2.04/mo | Too tight. MySQL 8 on its own wants ~250 MB; add Node, nginx and Ubuntu and you are at the ceiling before a single request. It will swap constantly and eventually the kernel kills the database. |
+| **`t4g.micro`** | **1 GB** | **~$4.09/mo** | **This one.** Everything running comes to roughly 470 MB, leaving about half the box free. |
+| `t4g.small` | 2 GB | ~$8.18/mo | Twice the price for headroom two users will never touch. |
+
+Those are on-demand prices from [Holori's ap-south-1 calculator](https://calculator.holori.com/aws/ec2/t4g.nano/ap-south-1);
+check the [AWS pricing page](https://aws.amazon.com/ec2/pricing/on-demand/) for
+your region, and the current free tier terms if the account is new.
+
+`setup-server.sh` reads how much memory the box has and sizes MySQL to match —
+on a 1 GB instance it turns `performance_schema` off, which alone saves about
+200 MB, drops the buffer pool to 96 MB, caps Node's heap, and adds a 2 GB swap
+file as a safety net. Nothing for you to set.
+
+**Set the credit specification to Standard.** T instances default to Unlimited,
+which silently bills extra if you ever burst past the baseline for long. At this
+traffic you will never come close, and Standard means a runaway process shows up
+as a slow server rather than a surprise invoice.
+
+If it ever does feel slow, stop the instance, change the type to `t4g.small`,
+and start it again — the disk, the IP and the data all stay as they are.
 
 ### Security group
 
@@ -81,6 +106,17 @@ Ten minutes or so. It installs Node 20, MySQL 8 and nginx, makes the `educlawd`
 database and a user for it, clones the app to `/opt/educlawd`, and writes the
 settings to `/etc/educlawd/env` — which is root-only, because it holds the
 database password. It generates that password itself; you never have to pick one.
+
+On the way it prints the memory it found and the MySQL settings it chose, so you
+can see it recognised a small box:
+
+```
+==> This box has 963 MB of memory
+==> Swap
+Added a 2 GB swap file.
+==> MySQL 8
+innodb_buffer_pool_size=96M  performance_schema=OFF  max_connections=25
+```
 
 Run it twice if something fails half way. It checks before it changes anything,
 and it will not reset a password that already exists.
@@ -227,9 +263,11 @@ on **EBS snapshots** (EC2 → Lifecycle Manager → daily, keep 7), and uncommen
 the S3 line at the bottom of `deploy/aws/backup.sh` so the dumps also leave the
 machine.
 
-**Keep an eye on memory** for the first few days — `free -h`. MySQL's buffer
-pool is set to 256 MB, which suits a 2 GB box. If you drop to `t4g.micro`, lower
-it in `/etc/mysql/mysql.conf.d/educlawd.cnf` and add a swap file.
+**Keep an eye on memory** for the first week — `free -h` and `swapon --show`.
+Expect roughly 470 MB in use on a 1 GB box and the swap file barely touched. If
+swap is filling up, something is wrong; look at `sudo journalctl -u educlawd`
+before reaching for a bigger instance. The settings live in
+`/etc/mysql/mysql.conf.d/educlawd.cnf` if you want to adjust them.
 
 **Security updates:** `sudo apt update && sudo apt upgrade` every month or so.
 This is the part Railway used to do for you.

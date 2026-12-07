@@ -30,20 +30,57 @@ if ! command -v node >/dev/null || [ "$(node -v | cut -c2- | cut -d. -f1)" -lt 1
 fi
 node -v
 
+MEM_MB=$(awk '/MemTotal/{printf "%d", $2/1024}' /proc/meminfo)
+say "This box has ${MEM_MB} MB of memory"
+
+say "Swap"
+# MySQL and Node together need more headroom than a 1 GB box has to spare.
+# Swap is never fast, but it is the difference between a slow minute and the
+# kernel killing the database.
+if [ "$MEM_MB" -lt 1800 ] && ! swapon --show=NAME --noheadings | grep -q .; then
+  fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
+  chmod 600 /swapfile
+  mkswap /swapfile >/dev/null
+  swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >>/etc/fstab
+  # Lean on RAM first; only fall back to swap under real pressure.
+  sysctl -qw vm.swappiness=10
+  grep -q '^vm.swappiness' /etc/sysctl.conf || echo 'vm.swappiness=10' >>/etc/sysctl.conf
+  echo "Added a 2 GB swap file."
+else
+  echo "Swap not needed here, or already set up."
+fi
+
 say "MySQL 8"
 apt-get install -y -qq mysql-server
 # Only ever reachable from the instance itself; nothing is exposed to the internet.
-cat >/etc/mysql/mysql.conf.d/educlawd.cnf <<'CNF'
+# The memory settings are sized to the box: performance_schema alone costs
+# around 200 MB, which is a fifth of a 1 GB instance and buys nothing here.
+if [ "$MEM_MB" -lt 1800 ]; then
+  POOL=96M; PERF=OFF; CONNS=25
+else
+  POOL=256M; PERF=ON; CONNS=60
+fi
+cat >/etc/mysql/mysql.conf.d/educlawd.cnf <<CNF
 [mysqld]
 bind-address            = 127.0.0.1
 character-set-server    = utf8mb4
 collation-server        = utf8mb4_unicode_ci
 default-time-zone       = '+00:00'
-max_connections         = 60
-innodb_buffer_pool_size = 256M
+
+# sized for ${MEM_MB} MB of memory
+innodb_buffer_pool_size = $POOL
+performance_schema      = $PERF
+max_connections         = $CONNS
+innodb_log_buffer_size  = 8M
+innodb_flush_method     = O_DIRECT
+table_open_cache        = 200
+tmp_table_size          = 16M
+max_heap_table_size     = 16M
 CNF
 systemctl enable --now mysql
 systemctl restart mysql
+echo "innodb_buffer_pool_size=$POOL  performance_schema=$PERF  max_connections=$CONNS"
 
 say "Database and database user"
 if [ -f "$ENV_FILE" ] && grep -q '^MYSQL_URL=' "$ENV_FILE"; then
@@ -82,6 +119,9 @@ MYSQL_URL=mysql://$DB_USER:$DB_PASS@127.0.0.1:3306/$DB_NAME
 PORT=3000
 APP_TZ=Asia/Kolkata
 NODE_ENV=production
+# Node will happily grow its heap to a quarter of the box; on a small instance
+# that is memory MySQL needs more.
+NODE_OPTIONS=--max-old-space-size=$([ "$MEM_MB" -lt 1800 ] && echo 192 || echo 384)
 # Set this once to create the first admin on an empty database, then delete the
 # line and restart. Leave it out when the data has been migrated across.
 # ADMIN_PASSWORD=change-me
