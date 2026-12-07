@@ -14,6 +14,9 @@ ENV_FILE=/etc/educlawd/env
 DB_NAME=educlawd
 DB_USER=educlawd
 REPO=${REPO:-https://github.com/Bhatsumair/EduclawdCRM.git}
+# Which branch to deploy. Override while the deploy files are not on main yet:
+#   sudo BRANCH=claude/deals-stage-filter bash setup-server.sh
+BRANCH=${BRANCH:-main}
 
 [ "$(id -u)" -eq 0 ] || { echo "Run this with sudo."; exit 1; }
 say(){ printf '\n\033[1;36m==> %s\033[0m\n' "$1"; }
@@ -110,17 +113,28 @@ GRANT ALL PRIVILEGES ON \`$DB_NAME\`.* TO '$DB_USER'@'localhost';
 FLUSH PRIVILEGES;
 SQL
 
-say "App user and folder"
+say "App user and folder ($BRANCH)"
 id -u "$APP_USER" >/dev/null 2>&1 || useradd --system --create-home --home-dir /home/$APP_USER --shell /usr/sbin/nologin "$APP_USER"
+git config --global --add safe.directory "$APP_DIR" || true
 if [ -d "$APP_DIR/.git" ]; then
-  git -C "$APP_DIR" config --global --add safe.directory "$APP_DIR" || true
-  echo "$APP_DIR already has a clone — leaving it alone."
+  # Re-running with a different BRANCH should move the clone, not ignore it.
+  git -C "$APP_DIR" remote set-url origin "$REPO"
+  git -C "$APP_DIR" fetch --depth 1 origin "$BRANCH"
+  git -C "$APP_DIR" checkout -B "$BRANCH" FETCH_HEAD
 else
   rm -rf "$APP_DIR"
-  git clone --depth 1 "$REPO" "$APP_DIR"
+  git clone --depth 1 --branch "$BRANCH" "$REPO" "$APP_DIR"
 fi
+echo "on $(git -C "$APP_DIR" rev-parse --short HEAD) ($BRANCH)"
+[ -f "$APP_DIR/server.js" ] || { echo "No server.js in $APP_DIR — wrong branch?"; exit 1; }
 chown -R "$APP_USER:$APP_USER" "$APP_DIR"
-sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npm ci --omit=dev --no-audit --no-fund"
+# npm ci needs a lockfile; fall back so a branch without one still installs.
+if [ -f "$APP_DIR/package-lock.json" ]; then
+  sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npm ci --omit=dev --no-audit --no-fund"
+else
+  echo "No package-lock.json on this branch — using npm install instead."
+  sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npm install --omit=dev --no-audit --no-fund"
+fi
 
 say "Service settings"
 install -d -m 750 /etc/educlawd

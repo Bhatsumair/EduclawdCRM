@@ -12,10 +12,15 @@ APP_DIR=/opt/educlawd
 [ "$(id -u)" -eq 0 ] || { echo "Run this with sudo."; exit 1; }
 say(){ printf '\n\033[1;36m==> %s\033[0m\n' "$1"; }
 
-say "Fetching main"
+# Follows whichever branch the clone is on, so this keeps working if the deploy
+# files sit on a branch for a while. Override with BRANCH=... to switch.
+BRANCH=${BRANCH:-$(git -C "$APP_DIR" rev-parse --abbrev-ref HEAD)}
+[ -n "$BRANCH" ] && [ "$BRANCH" != "HEAD" ] || BRANCH=main
+
+say "Fetching $BRANCH"
 BEFORE=$(git -C "$APP_DIR" rev-parse --short HEAD)
-sudo -u "$APP_USER" git -C "$APP_DIR" fetch --depth 1 origin main
-sudo -u "$APP_USER" git -C "$APP_DIR" reset --hard origin/main
+sudo -u "$APP_USER" git -C "$APP_DIR" fetch --depth 1 origin "$BRANCH"
+sudo -u "$APP_USER" git -C "$APP_DIR" reset --hard FETCH_HEAD
 AFTER=$(git -C "$APP_DIR" rev-parse --short HEAD)
 echo "$BEFORE -> $AFTER"
 [ "$BEFORE" = "$AFTER" ] && echo "(already up to date)"
