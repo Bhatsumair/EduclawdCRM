@@ -23,12 +23,24 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq curl ca-certificates gnupg git ufw ripgrep ssl-cert ca-certificates
 
-say "Node 20"
-if ! command -v node >/dev/null || [ "$(node -v | cut -c2- | cut -d. -f1)" -lt 18 ]; then
-  curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
-  apt-get install -y -qq nodejs
+say "Node"
+# Node 20 went end-of-life in April 2026, so install 24 (supported into 2028).
+# Ubuntu 26.04 and later ship a recent enough nodejs of their own; on 24.04 the
+# distro package is still 18, so fall back to NodeSource there.
+have_node(){ command -v node >/dev/null && [ "$(node -v | cut -c2- | cut -d. -f1)" -ge 20 ] 2>/dev/null; }
+if ! have_node; then
+  CAND=$(apt-cache policy nodejs 2>/dev/null | awk '/Candidate:/{print $2}' | cut -d. -f1 | tr -cd '0-9')
+  if [ -n "$CAND" ] && [ "$CAND" -ge 22 ] 2>/dev/null; then
+    echo "Ubuntu ships Node $CAND — using that."
+    apt-get install -y -qq nodejs npm
+  else
+    echo "Ubuntu ships Node ${CAND:-none} — installing Node 24 from NodeSource."
+    curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+    apt-get install -y -qq nodejs
+  fi
 fi
-node -v
+have_node || { echo "Node 20 or newer did not install — see the output above."; exit 1; }
+echo "node $(node -v), npm $(npm -v)"
 
 MEM_MB=$(awk '/MemTotal/{printf "%d", $2/1024}' /proc/meminfo)
 say "This box has ${MEM_MB} MB of memory"

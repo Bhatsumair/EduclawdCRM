@@ -15,7 +15,7 @@ const webpush = require("web-push");
 const PORT = process.env.PORT || 3000;
 const DB_URL = process.env.MYSQL_URL || process.env.DATABASE_URL;
 if (!DB_URL) {
-  console.error("MYSQL_URL is not set. In Railway: app service -> Variables -> add MYSQL_URL = ${{MySQL.MYSQL_URL}}");
+  console.error("MYSQL_URL is not set. On AWS it belongs in /etc/educlawd/env; on Railway, add MYSQL_URL = ${{MySQL.MYSQL_URL}} to the app service's Variables.");
   process.exit(1);
 }
 
