@@ -494,7 +494,7 @@ async function ensureAdmin() {
   const pw = process.env.ADMIN_PASSWORD || "";
   const un = String(process.env.ADMIN_USERNAME || "educlawdcrm").trim().toLowerCase();
   if (pw.length < 6) {
-    console.warn("No admin user exists yet. Set ADMIN_PASSWORD (6+ characters) in the Variables tab and redeploy.");
+    console.warn("No admin user exists yet. Set ADMIN_PASSWORD (6+ characters) — on AWS in /etc/educlawd/env, then systemctl restart educlawd; on Railway in the Variables tab.");
     return;
   }
   const hash = await bcrypt.hash(pw, 10);
