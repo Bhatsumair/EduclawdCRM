@@ -19,12 +19,27 @@ if (!DB_URL) {
   process.exit(1);
 }
 
+/* MySQL 8 authenticates with caching_sha2_password, which needs the server's RSA
+   public key whenever the connection is not encrypted. Fetching that key is unsafe
+   over a network a third party could sit on, so mysql2 refuses by default. When the
+   database is on this same machine the connection never leaves it and there is no
+   such network path, so allow it there and nowhere else. */
+const DB_IS_LOCAL = (() => {
+  try {
+    const h = new URL(DB_URL).hostname;
+    return h === "127.0.0.1" || h === "localhost" || h === "::1" || h === "[::1]";
+  } catch (e) {
+    return false;
+  }
+})();
+
 const pool = mysql.createPool({
   uri: DB_URL,
   waitForConnections: true,
   connectionLimit: 10,
   timezone: "Z",
   charset: "utf8mb4",
+  ...(DB_IS_LOCAL ? { allowPublicKeyRetrieval: true } : {}),
 });
 
 const SESSION_DAYS = 30;
