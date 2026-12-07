@@ -1302,6 +1302,8 @@ input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-an
 .iom div{font-size:12.5px;line-height:1.6;color:var(--mute);border-bottom:1px solid var(--line);padding:3px 0}
 .iom div:last-child{border-bottom:0}
 .ioerr{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fde4d6;border:1px solid #f3b79a;color:#9a3412;font-size:13.5px;line-height:1.5}
+
+.ionote{margin-top:12px;padding:10px 13px;border-radius:12px;background:var(--soft);border:1px solid var(--line);color:var(--teal2);font-size:12.5px;line-height:1.55}
 </style>
 </head>
 <body>
@@ -2002,13 +2004,13 @@ const IO={
     rows:()=>schools.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(s=>{const d=s.deal||{};
       return[s.id,s.name||"",s.stage||"Lead",s.priority||"",owner(s)==="none"?"":salesOf(s),s.board||"",s.city||"",s.state||"",xW(s.address||""),
         s.strength?+s.strength:"",d.students?+d.students:"",d.price?xR(d.price):"",d.price?(d.basis||"year"):"",d.price?((d.gst||"yes")==="no"?"No":"Yes"):"",xDD(d.signing)]}),
-    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]};
+    apply(R,g){const r={add:0,upd:0,skip:0,kept:0,msgs:[]};
       R.forEach((row,i)=>{const v=g(row),name=ioTxt(v("name")),id=ioTxt(v("id"));
         if(!name&&!id){r.skip++;return}
         const old=id?schools.find(x=>x.id===id):null;
-        if(id&&!old){r.msgs.push("Row "+(i+2)+": no school with ID "+id);r.skip++;return}
         if(!old&&!name){r.msgs.push("Row "+(i+2)+": a new school needs a name");r.skip++;return}
-        const o=old?structuredClone(old):{id:uid(),stage:"Lead",contacts:[],tasks:[],timeline:[],created:new Date().toISOString(),createdBy:me?me.name:undefined,createdById:me?me.id:undefined};
+        if(id&&!old)r.kept++; // restoring under the ID the sheet carries
+        const o=old?structuredClone(old):{id:id||uid(),stage:"Lead",contacts:[],tasks:[],timeline:[],created:new Date().toISOString(),createdBy:me?me.name:undefined,createdById:me?me.id:undefined};
         const put=(k,val)=>{if(val!==""&&val!=null)o[k]=val};
         put("name",name);put("board",ioTxt(v("board")));put("city",ioTxt(v("city")));put("state",ioTxt(v("state")));put("address",ioTxt(v("address")));
         const st=ioPick(v("stage"),STAGES);if(st)o.stage=st;
@@ -2024,7 +2026,7 @@ const IO={
   contacts:{file:"Contacts",sheet:"Contacts",key:"name",
     cols:()=>[{h:"ID",w:15,k:"id"},{h:"School ID",w:15,k:"sid"},{h:"School",w:30,k:"school"},{h:"Name",w:24,k:"name"},{h:"Role",w:20,k:"role"},{h:"Phone",w:15,k:"phone"},{h:"Email",w:26,k:"email"}],
     rows:()=>{const o=[];schools.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")).forEach(s=>(s.contacts||[]).forEach(c=>o.push([c.id,s.id,s.name||"",c.name||"",c.role||"",c.phone||"",c.email||""])));return o},
-    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]},touched=new Map();
+    apply(R,g){const r={add:0,upd:0,skip:0,kept:0,msgs:[]},touched=new Map();
       R.forEach((row,i)=>{const v=g(row),nm=ioTxt(v("name")),sid=ioTxt(v("sid")),id=ioTxt(v("id"));
         if(!nm&&!id){r.skip++;return}
         let s=touched.get(sid)||schools.find(x=>x.id===sid);
@@ -2033,8 +2035,8 @@ const IO={
         if(!s){r.msgs.push("Row "+(i+2)+": no school called \u201c"+(ioTxt(v("school"))||sid||"(blank)")+"\u201d");r.skip++;return}
         const o=touched.get(s.id)||structuredClone(s);touched.set(s.id,o);o.contacts=o.contacts||[];
         const old=id?o.contacts.find(c=>c.id===id):null;
-        if(id&&!old){r.msgs.push("Row "+(i+2)+": no contact with ID "+id);r.skip++;return}
-        const c=old||{id:uid()};
+        if(id&&!old)r.kept++;
+        const c=old||{id:id||uid()};
         const put=(k,val)=>{if(val!=="")c[k]=val};
         put("name",nm);put("role",ioTxt(v("role")));put("phone",ioTxt(v("phone")));put("email",ioTxt(v("email")));
         if(!c.name){r.msgs.push("Row "+(i+2)+": a new contact needs a name");r.skip++;return}
@@ -2046,7 +2048,7 @@ const IO={
     rows:()=>{const o=[];schools.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")).forEach(s=>(s.tasks||[]).slice().sort((a,b)=>(a.due||"").localeCompare(b.due||"")).forEach(t=>{
       const c=(s.contacts||[]).find(x=>x.id===t.contactId);
       o.push([t.id,s.id,s.name||"",xW(t.title||""),t.type||"Call",xDT(t.due),c?c.name:(t.contact||""),t.by||"",t.notify?"On":"Off"])}));return o},
-    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]},touched=new Map();
+    apply(R,g){const r={add:0,upd:0,skip:0,kept:0,msgs:[]},touched=new Map();
       R.forEach((row,i)=>{const v=g(row),ti=ioTxt(v("title")),sid=ioTxt(v("sid")),id=ioTxt(v("id"));
         if(!ti&&!id){r.skip++;return}
         let s=touched.get(sid)||schools.find(x=>x.id===sid);
@@ -2055,8 +2057,8 @@ const IO={
         if(!s){r.msgs.push("Row "+(i+2)+": no school called \u201c"+(ioTxt(v("school"))||sid||"(blank)")+"\u201d");r.skip++;return}
         const o=touched.get(s.id)||structuredClone(s);touched.set(s.id,o);o.tasks=o.tasks||[];
         const old=id?o.tasks.find(t=>t.id===id):null;
-        if(id&&!old){r.msgs.push("Row "+(i+2)+": no task with ID "+id);r.skip++;return}
-        const t=old||{id:uid(),by:me?me.name:"",byId:me?me.id:""};
+        if(id&&!old)r.kept++;
+        const t=old||{id:id||uid(),by:me?me.name:"",byId:me?me.id:""};
         if(ti)t.title=ti;
         const ty=ioPick(v("type"),ACT);if(ty)t.type=ty;else if(!t.type)t.type="Call";
         const du=ioDT(v("due"));if(du)t.due=du;
@@ -2072,7 +2074,7 @@ const IO={
       {h:"Value / year incl. GST (₹)",w:22,k:"val",ro:1},{h:"Assigned to",w:20,k:"owner",ro:1}],
     rows:()=>schools.filter(s=>s.deal&&s.deal.students&&s.deal.price).sort((a,b)=>insVal(b)-insVal(a)).map(s=>{const d=s.deal;
       return[s.id,s.name||"",s.stage||"Lead",+d.students,xR(d.price),d.basis||"year",(d.gst||"yes")==="no"?"No":"Yes",xDD(d.signing),xR(insVal(s)),owner(s)==="none"?"":salesOf(s)]}),
-    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]};
+    apply(R,g){const r={add:0,upd:0,skip:0,kept:0,msgs:[]};
       R.forEach((row,i)=>{const v=g(row),id=ioTxt(v("id"));
         const old=(id?schools.find(x=>x.id===id):null)||ioSchoolByName(v("school"));
         if(!old){if(!id&&!ioTxt(v("school"))){r.skip++;return}r.msgs.push("Row "+(i+2)+": no school called \u201c"+(ioTxt(v("school"))||id)+"\u201d \u2014 add it on the Schools sheet first");r.skip++;return}
@@ -2092,13 +2094,13 @@ const IO={
       {h:"Paid on",w:13,k:"paidOn",ro:1},{h:"Payment mode",w:14,k:"payMode",ro:1},{h:"Reference",w:18,k:"payRef",ro:1}],
     rows:()=>(isAdmin()?claims.filter(c=>clmSt(c)!=="draft"||c.byId===me.id):clmMine()).slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""))
       .map(c=>[c.id,xDD(c.date),clmWho(c),c.cat||"",xW(c.note||""),xR(c.amount),CST_L[clmSt(c)]||clmSt(c),xDT(c.sentAt),xDT(c.decidedAt),c.decidedBy||"",xW(c.remark||""),xDD(c.paidOn),c.payMode||"",c.payRef||""]),
-    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]};
+    apply(R,g){const r={add:0,upd:0,skip:0,kept:0,msgs:[]};
       R.forEach((row,i)=>{const v=g(row),id=ioTxt(v("id")),amt=ioNum(v("amount")),dt=ioDate(v("date"));
         if(!id&&amt==null&&!dt){r.skip++;return}
         const old=id?claims.find(x=>x.id===id):null;
-        if(id&&!old){r.msgs.push("Row "+(i+2)+": no expense with ID "+id);r.skip++;return}
+        if(id&&!old)r.kept++;
         if(old&&!isAdmin()&&["sent","approved","paid"].includes(clmSt(old))){r.msgs.push("Row "+(i+2)+": that one has already been sent");r.skip++;return}
-        const c={...(old||{id:uid(),_kind:"claim",status:isAdmin()?"approved":"draft",created:new Date().toISOString(),by:me?me.name:"",byId:me?me.id:""}),_kind:"claim"};
+        const c={...(old||{id:id||uid(),_kind:"claim",status:isAdmin()?"approved":"draft",created:new Date().toISOString(),by:me?me.name:"",byId:me?me.id:""}),_kind:"claim"};
         if(dt)c.date=dt;if(amt!=null)c.amount=amt;
         const ct=ioTxt(v("cat"));if(ct)c.cat=ct;
         const nt=ioTxt(v("note"));if(nt)c.note=nt;
@@ -2125,12 +2127,12 @@ const IO={
       {h:"Paid to / Received from",w:26,k:"paidTo"},{h:"Mode",w:14,k:"mode"},{h:"Reference",w:18,k:"ref"},{h:"Notes",w:30,k:"notes"},{h:"Amount (₹)",w:14,k:"amount"}],
     rows:()=>expenses.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""))
       .map(e=>[e.id,xDD(e.date),flowOf(e)==="in"?"Income":"Expense",catLabel(e),xW(e.title||""),e.paidTo||"",e.mode||"",e.ref||"",xW(e.notes||""),xR(e.amount)]),
-    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]};
+    apply(R,g){const r={add:0,upd:0,skip:0,kept:0,msgs:[]};
       R.forEach((row,i)=>{const v=g(row),id=ioTxt(v("id")),amt=ioNum(v("amount")),dt=ioDate(v("date"));
         if(!id&&amt==null&&!dt){r.skip++;return}
         const old=id?expenses.find(x=>x.id===id):null;
-        if(id&&!old){r.msgs.push("Row "+(i+2)+": no transaction with ID "+id);r.skip++;return}
-        const o={...(old||{id:uid(),_kind:"exp",flow:"out"}),_kind:old?old._kind||"exp":"exp"};
+        if(id&&!old)r.kept++;
+        const o={...(old||{id:id||uid(),_kind:"exp",flow:"out"}),_kind:old?old._kind||"exp":"exp"};
         const ty=ioTxt(v("type")).toLowerCase();if(ty)o.flow=/^(in|income|credit|receipt)/.test(ty)?"in":"out";
         if(dt)o.date=dt;if(amt!=null)o.amount=Math.abs(amt);
         const put=(k,val)=>{if(val!=="")o[k]=val};
@@ -2156,7 +2158,7 @@ const IO={
       return wonSchools().slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(s=>{const n=netOf(s),py=netPay(s);
         return[s.id,sidOf(s),s.name||"",xDD(n.billStart),n.term?+n.term:"",xDD(netEnd(s)),n.person||"",n.pdesig||"",n.pphone||"",n.pemail||"",
           py?xR(fromP(py.tot)):"",py?xR(fromP(py.paid)):"",py?xR(fromP(py.due)):"",ST[py?py.st:"none"]]})},
-    apply(R,g){const r={add:0,upd:0,skip:0,msgs:[]};
+    apply(R,g){const r={add:0,upd:0,skip:0,kept:0,msgs:[]};
       R.forEach((row,i)=>{const v=g(row),id=ioTxt(v("id"));
         const old=(id?schools.find(x=>x.id===id):null)||ioSchoolByName(v("school"));
         if(!old){if(!id&&!ioTxt(v("school"))){r.skip++;return}r.msgs.push("Row "+(i+2)+": no school called \u201c"+(ioTxt(v("school"))||id)+"\u201d");r.skip++;return}
@@ -2210,6 +2212,7 @@ function ioReport(sp,res,errMsg){
   const tot=res.add+res.upd;
   modal(`<h3>${esc(sp.sheet)} upload</h3>
     <div class="iog">${line(res.add,"added","#16a34a")}${line(res.upd,"updated","#2563eb")}${line(res.skip,"skipped","#8a7560")}</div>
+    ${res.kept?`<div class="ionote">${res.kept} of those carried an ID this CRM did not have yet, so they were restored under the ID on the sheet. That is what you want when rebuilding from a download — it keeps the sheets pointing at each other.</div>`:""}
     ${res.msgs.length?`<div class="dl2 hl" style="margin-top:14px">Rows that were not read <span class="cnt">${res.msgs.length}</span></div><div class="iom">${res.msgs.slice(0,40).map(m=>`<div>${esc(m)}</div>`).join("")}${res.msgs.length>40?`<div>…and ${res.msgs.length-40} more</div>`:""}</div>`:""}
     <div class="row" style="margin-top:14px"><button data-m="close">Done</button></div>`,"side");
   if(tot)toast("📤",tot+" row"+(tot===1?"":"s")+" saved · "+res.add+" added, "+res.upd+" updated");
