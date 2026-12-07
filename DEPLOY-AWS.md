@@ -22,8 +22,22 @@ Budget about an hour, most of it waiting for things to install.
       nightly dump -> /var/backups/educlawd
 ```
 
-Roughly **$5 a month** in Mumbai: `t4g.micro` is about $4.10, a 12 GB disk about
-$1.10, and the Elastic IP is free while it is attached to a running instance.
+Roughly **$9 a month** in Mumbai on `t4g.micro`, or **$13** on `t4g.small`:
+
+| | `t4g.micro` | `t4g.small` |
+|---|---|---|
+| Instance | $4.09 | $8.18 |
+| 12 GB gp3 disk | $1.10 | $1.10 |
+| Public IPv4 address | $3.65 | $3.65 |
+| **Total** | **~$8.84** | **~$12.93** |
+
+Since February 2024 AWS charges $0.005/hour for **every** public IPv4 address,
+including an Elastic IP attached to a running instance. It is unavoidable here —
+the app has to be reachable — but it is the one line people forget, and on the
+micro it is nearly half the bill.
+
+The same thing in us-east-1 costs about $4/month more, because `t4g` is cheaper
+in Mumbai than in Virginia.
 
 ---
 
@@ -90,6 +104,16 @@ EC2 → **Elastic IPs** → Allocate → Associate with the instance.
 
 Without this the public IP changes every time the instance stops, which would
 break both your certificate and every phone with the app installed. Do it now.
+
+**Check the region before you associate.** The Elastic IP's *Network border
+group* on the confirmation screen tells you where you actually are, and the
+Public DNS gives it away too: `compute-1.amazonaws.com` is us-east-1, while
+Mumbai reads `ap-south-1.compute.amazonaws.com`. The console keeps whichever
+region you last used, so it is easy to build the whole thing in the wrong one.
+
+**If you release an Elastic IP, release it properly.** An allocated address that
+is not attached to anything still bills at the same $0.005/hour. Terminating the
+instance does not release it.
 
 ---
 
