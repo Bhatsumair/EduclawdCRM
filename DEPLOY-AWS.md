@@ -243,7 +243,6 @@ Work through this on the new address:
 - [ ] Open a school — timeline, contacts, deal, payment plan
 - [ ] Add a task, complete it, check it lands on the timeline
 - [ ] Team Insights — counts match what Railway shows
-- [ ] Download a sheet, change a cell, upload it back
 - [ ] Finance and School Network (admin only)
 - [ ] On your phone: Add to Home Screen, then **turn notifications on again**
 - [ ] Create a task due in ~20 minutes and wait for the push
