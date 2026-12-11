@@ -1222,9 +1222,6 @@ input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-an
 .tkg .tk{border-radius:14px;transition:transform .15s,box-shadow .15s}.tkg .tk:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(15,23,42,.07)}
 
 /* Educlawd CRM · the stage dropdown standing on its own (Deals) */
-.sgf{margin:0 0 10px}
-.sgf select{width:auto;max-width:100%;min-height:34px;margin:0;padding:6px 28px 6px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23738086' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>") no-repeat right 9px center/14px;appearance:none;-webkit-appearance:none;font-weight:600;font-size:13px;color:var(--ink);box-shadow:0 1px 2px rgba(120,80,30,.06)}
-.sgf select:focus{border-color:var(--teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 15%,transparent);outline:none}
 /* filter bar: one compact row */
 .fbar{gap:7px;align-items:center;padding:7px 8px;border-radius:14px;margin-bottom:10px}
 .fgrid{display:flex;flex-wrap:wrap;gap:7px}
@@ -1794,7 +1791,7 @@ function analyticsView(){
    const v=view,nD=schools.filter(s=>s.deal&&s.deal.students&&s.deal.price).length; // the Deals tab is not filtered
    const tabs=`<div class="dtabs ivt">${[["overview","Overview",null,"#4f46e5"],["activity","Activity",aAll.length,"#d97706"],["schools","Schools",ss.length,"#0d7f7a"],["deals","Deals",nD,"#16a34a"]].map(([k,l,n,c])=>`<button class="${v===k?"on":""}" style="--c:${c}" data-iview="${k}"><span>${l}</span>${n===null?"":`<em>${n}</em>`}</button>`).join("")}</div>`;
    const head=tabs+out.slice(0,i); // Overview/Schools/Deals on top, then the filters (stage included)
-   return v==="schools"?head+insSchoolsTab(ss):v==="deals"?tabs+dealsView("",true):v==="activity"?tabs+actCards+`<div class="ins actw">${feed}</div>`:head+out.slice(i)}
+   return v==="schools"?head+insSchoolsTab(ss):v==="deals"?tabs+dealsView(""):v==="activity"?tabs+actCards+`<div class="ins actw">${feed}</div>`:head+out.slice(i)}
 }
 
 
@@ -1956,18 +1953,10 @@ function contactsView(f){
   const rows=schools.flatMap(s=>(s.contacts||[]).map(p=>({p,s}))).filter(({p,s})=>[p.name,p.designation,p.phone,s.name].join(" ").toLowerCase().includes(f)).sort((a,b)=>(a.p.name||"").localeCompare(b.p.name||""));
   return rows.length?rows.map(({p,s})=>`<div class="ct cl"><div class="av">${esc((p.name||"?")[0].toUpperCase())}</div><div style="flex:1;min-width:0;cursor:pointer" data-sel="${s.id}" data-tabto="contacts"><b>${esc(p.name)}</b> ${p.designation?`<span class="pill">${esc(p.designation)}</span>`:""}<div class="cm"><small>${esc(s.name)}</small></div></div>${p.phone?callBtn(p.phone,p.name):""}</div>`).join(""):noMatch(f?"No contacts match your search":"No contacts yet.<br><small>Open a school and tap “Add contact”</small>");
 }
-let dtab="month",dstg="all";
-const OPEN_STAGES=()=>STAGES.filter(g=>g!=="Won"&&g!=="Lost");
-function stageSheet(){
-  const every=schools.filter(s=>s.deal&&s.deal.students&&s.deal.price&&s.stage!=="Won"&&s.stage!=="Lost"),n=g=>g==="all"?every.length:every.filter(s=>(s.stage||"Lead")===g).length,mx=Math.max(1,...OPEN_STAGES().map(n));
-  const row=(v,l)=>{const c=n(v),col=v==="all"?"#0d7f7a":STC[v]||"#64748b";
-    return `<button class="stgr ${dstg===v?"on":""} ${c?"":"z"}" style="--c:${col}" data-dstgc="${esc(v)}"><i></i><span>${esc(l)}${v==="all"?"":`<u><b style="width:${Math.round(c*100/mx)}%"></b></u>`}</span><em>${c}</em></button>`};
-  modal(`<div class="shh"><h3 style="margin:0">Filter by stage</h3><button class="ghost shx" data-m="close" aria-label="Close">✕</button></div><div class="stgl">${row("all","All open stages")}${OPEN_STAGES().map(g=>row(g,g)).join("")}</div>`,"side");
-}
-function dealsView(f,plain){ // plain: the Team Insights Deals tab — just This month / Upcoming / Won / Lost
+let dtab="month";
+function dealsView(f){ // This month / Upcoming / Won / Lost (also shown in the Team Insights Deals tab)
   const eom=new Date();eom.setMonth(eom.getMonth()+1,0);eom.setHours(23,59,59,999);
   const every=schools.filter(s=>s.deal&&s.deal.students&&s.deal.price).map(s=>({s,c:calc(s.deal),sd:s.deal.signing?new Date(s.deal.signing+"T00:00"):null}));
-  if(dstg!=="all"&&!STAGES.includes(dstg))dstg="all";
   if(dtab==="closed")dtab="won";
   const isOpen=r=>r.s.stage!=="Won"&&r.s.stage!=="Lost",openAll=every.filter(isOpen),open=openAll;
   const month=open.filter(r=>r.sd&&r.sd<=eom),upc=open.filter(r=>!r.sd||r.sd>eom),won=every.filter(r=>r.s.stage==="Won"),lost=every.filter(r=>r.s.stage==="Lost");
@@ -1975,15 +1964,12 @@ function dealsView(f,plain){ // plain: the Team Insights Deals tab — just This
   const sets={month:month.sort(byDate),upcoming:upc.sort(byDate),won:won.sort(recent),lost:lost.sort(recent)};
   const T=[["month","This month",month.length,"#0d7f7a"],["upcoming","Upcoming",upc.length,"#2563eb"],["won","Won",won.length,"#16a34a"],["lost","Lost",lost.length,"#dc2626"]];
   const tabs=`<div class="dtabs">${T.map(([k,l,n,c])=>`<button class="${dtab===k?"on":""}" style="--c:${c}" data-dt="${k}"><span>${l}</span><em>${n}</em></button>`).join("")}</div>`;
-  const dg=plain?"all":dstg; // the Insights copy never drills into a single stage
-  const openTab=dg==="all"?dtab==="month"||dtab==="upcoming":dg!=="Won"&&dg!=="Lost";
-  const dist=OPEN_STAGES().map(g=>[g,openAll.filter(r=>(r.s.stage||"Lead")===g).length]).filter(x=>x[1]);
-  const dcnt={};every.forEach(r=>{const g=r.s.stage||"Lead";dcnt[g]=(dcnt[g]||0)+1});
-  const seg=(plain?"":`<div class="sgf">${stageSel(dcnt,dstg,"data-dstgf")}</div>`)+(dg==="all"?tabs:"");
-  const rows=(dg==="all"?sets[dtab]:every.filter(r=>(r.s.stage||"Lead")===dg).sort(openTab?byDate:recent)).filter(r=>(r.s.name||"").toLowerCase().includes(f));
-  if(!rows.length)return seg+noMatch(f?"No deals match your search":dg!=="all"?"No "+esc(dg)+" deals":dtab==="month"?"No deals to sign this month":dtab==="upcoming"?"No upcoming deals":dtab==="won"?"No won deals yet":"No lost deals");
+  const openTab=dtab==="month"||dtab==="upcoming";
+  const seg=tabs;
+  const rows=sets[dtab].filter(r=>(r.s.name||"").toLowerCase().includes(f));
+  if(!rows.length)return seg+noMatch(f?"No deals match your search":dtab==="month"?"No deals to sign this month":dtab==="upcoming"?"No upcoming deals":dtab==="won"?"No won deals yet":"No lost deals");
   const tot=rows.reduce((a,r)=>a+r.c.yt,0),now=new Date();now.setHours(0,0,0,0);
-  return seg+`<div class="hero dh"><div class="dhl"><small>Total incl. 18% GST</small><div class="big">${inr(tot)}<span> / year</span></div></div><div class="sub">${rows.length} deal${rows.length>1?"s":""}</div></div>`+rows.map(({s,c,sd})=>`<div class="it dc" data-sel="${s.id}" data-tabto="deal"><div class="r"><b>${esc(s.name)}</b><span class="dva">${inr(c.yt)}<small>/yr</small></span></div><small>${s.deal.students} students × ${inr(s.deal.price)}/${s.deal.basis==="year"?"yr":"mo"} · ${sd?(openTab?"Signing ":"Signed ")+fmtDate(s.deal.signing):"No signing date"}${(dstg==="all"?dtab==="month":openTab)&&sd&&sd<now?' · <span style="color:#b91c1c;font-weight:600">overdue</span>':""}</small></div>`).join("");
+  return seg+`<div class="hero dh"><div class="dhl"><small>Total incl. 18% GST</small><div class="big">${inr(tot)}<span> / year</span></div></div><div class="sub">${rows.length} deal${rows.length>1?"s":""}</div></div>`+rows.map(({s,c,sd})=>`<div class="it dc" data-sel="${s.id}" data-tabto="deal"><div class="r"><b>${esc(s.name)}</b><span class="dva">${inr(c.yt)}<small>/yr</small></span></div><small>${s.deal.students} students × ${inr(s.deal.price)}/${s.deal.basis==="year"?"yr":"mo"} · ${sd?(openTab?"Signing ":"Signed ")+fmtDate(s.deal.signing):"No signing date"}${dtab==="month"&&sd&&sd<now?' · <span style="color:#b91c1c;font-weight:600">overdue</span>':""}</small></div>`).join("");
 }
 
 /* ---- stage bar (Team Insights + Deals): one card per stage with a count; tap to see that stage ---- */
@@ -3074,8 +3060,6 @@ function onClick(e){
   if(t.closest&&t.closest("#add"))return gtab==="expenses"?expForm():gtab==="claims"?clmForm():schoolForm();
   if(el=g("data-dt")){dtab=el.dataset.dt;return render()}
   if(el=g("data-iview")){an.view=el.dataset.iview;return render()}
-  if(el=g("data-dstgc")){dstg=el.dataset.dstgc;close();return render()}
-  if(el=g("data-dstgo"))return stageSheet();
   if(el=g("data-tt")){ttab=el.dataset.tt;return render()}
   if(el=g("data-g")){gtab=el.dataset.g;retTab="";sel=null;nsel=null;filter="";$("#q").value="";return render()} // a module from the nav always lands on its list
   if(el=g("data-sel")){sel=el.dataset.sel;tab=el.dataset.tabto||"activity";itab=el.dataset.tabto==="contacts"?"contacts":"school";return render()}
@@ -3143,8 +3127,7 @@ document.addEventListener("input",e=>{const t=e.target;if(!t||!t.dataset||!("ans
   const n=document.querySelector("[data-ansq]");if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_){}}});
 /* the stage dropdowns */
 document.addEventListener("change",e=>{const d=e.target&&e.target.dataset;if(!d)return;
-  if("anstg" in d){const k=e.target.value;an.stg=k;if(k!=="all"&&(an.view||"overview")==="overview")an.view="schools";return render()}
-  if("dstgf" in d){dstg=e.target.value;return render()}});
+  if("anstg" in d){const k=e.target.value;an.stg=k;if(k!=="all"&&(an.view||"overview")==="overview")an.view="schools";return render()}});
 document.addEventListener("change",e=>{const id=e.target&&e.target.dataset&&e.target.dataset.chstg;if(!id)return;const old=schools.find(x=>x.id===id);if(!old)return;const o=structuredClone(old),ns=e.target.value;if((o.stage||"Lead")===ns)return;o.stage=ns;log(o,"Update","Stage changed to "+ns);toast("🔁",(o.name||"School")+" moved to "+ns);save(o)});
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="c_dsel"){const i=document.getElementById("c_des");if(!i)return;const o=e.target.value==="Other";i.style.display=o?"":"none";if(o)i.focus();else i.value=""}});
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="f_state")cityRefill()});
