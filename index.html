@@ -26,7 +26,7 @@ textarea{min-height:70px;resize:vertical}
 label{display:block;font-size:12px;color:var(--mute);margin:8px 0 3px}
 button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:8px 14px;background:var(--teal);color:#fff;font-weight:600}
 button.alt{background:var(--soft);color:var(--teal2)}button.ghost{background:none;color:var(--mute);padding:4px 8px}
-.items{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:72vh;overflow:auto}
+.items{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:calc(var(--vh,1vh)*72);overflow:auto}
 .it{padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .it.on{border-color:var(--teal);background:var(--soft)}
 .it .r{display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -68,7 +68,7 @@ a.call{margin-right:46px}
 .err{color:var(--red);font-size:13px;margin-top:8px;min-height:1px}
 .no{color:var(--mute);font-weight:700;margin-right:6px}
 .ev span.tx{white-space:pre-wrap}
-#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--teal2);color:#fff;padding:10px 18px 10px 10px;border-radius:99px;display:flex;align-items:center;gap:10px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:92vw}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--teal2);color:#fff;padding:10px 18px 10px 10px;border-radius:99px;display:flex;align-items:center;gap:10px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:calc(var(--vw,1vw)*92)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast .ti{width:30px;height:30px;border-radius:50%;background:var(--yel);display:grid;place-items:center;font-size:16px}
 .task{flex-wrap:wrap}.tb{display:flex;gap:6px;margin-left:auto}
@@ -103,7 +103,7 @@ a.call{margin-right:46px}
   body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
   header{position:sticky;top:0;z-index:8;padding:12px 16px}
   .app{display:block;padding:0;max-width:none}
-  .card{border-radius:0;border-left:0;border-right:0;border-bottom:0;min-height:calc(100vh - 50px)}
+  .card{border-radius:0;border-left:0;border-right:0;border-bottom:0;min-height:calc(calc(var(--vh,1vh)*100) - 50px)}
   #detail{padding-bottom:96px}
   input,select,textarea{font-size:16px;padding:11px 12px}
   button{min-height:42px}
@@ -116,7 +116,7 @@ a.call{margin-right:46px}
   .tabs button.on{background:var(--soft);color:var(--teal)}
   .abar button{flex:1;padding:10px 6px;font-size:12.5px;white-space:nowrap}.abar .ib{gap:5px}.abar .ib svg{width:16px;height:16px}
   .task .tb{width:100%}.task .tb button{flex:1}
-  .modal{padding:0;align-items:flex-end}.modal .card{max-width:none;min-height:0;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));border:0}
+  .modal{padding:0;align-items:flex-end}.modal .card{max-width:none;min-height:0;max-height:calc(var(--vh,1vh)*92);overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));border:0}
   #toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
   .ct{padding:12px}a.call{width:44px;height:44px}
 }
@@ -404,14 +404,14 @@ header b span.crm{display:inline-block;vertical-align:middle;position:relative;t
 @keyframes ddn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 /* right-hand side sheet */
 .modal.side{align-items:stretch;justify-content:flex-end;padding:0;background:rgba(18,48,47,.42)}
-.modal.side .card{width:min(430px,94vw);max-width:none;height:100%;max-height:100%;margin:0;border-radius:20px 0 0 20px;border:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;box-shadow:-14px 0 40px rgba(10,60,57,.26);animation:slin .2s ease-out}
+.modal.side .card{width:min(430px,calc(var(--vw,1vw)*94));max-width:none;height:100%;max-height:100%;margin:0;border-radius:20px 0 0 20px;border:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;box-shadow:-14px 0 40px rgba(10,60,57,.26);animation:slin .2s ease-out}
 .modal.side .err{flex:none}
 @keyframes slin{from{transform:translateX(26px);opacity:.6}to{transform:none;opacity:1}}
 .shh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .shh h3{min-width:0}
 .shx{flex:none;font-size:16px;line-height:1;padding:4px 8px;min-height:0;color:var(--mute)}
 .shl{flex:1;min-height:0;overflow:auto;margin-top:10px}
-@media (max-width:800px),(pointer:coarse) and (max-device-width:800px){.modal.side{align-items:flex-end}.modal.side .card{width:100%;height:88vh;border-radius:22px 22px 0 0;animation:slup .2s ease-out}@keyframes slup{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}}
+@media (max-width:800px),(pointer:coarse) and (max-device-width:800px){.modal.side{align-items:flex-end}.modal.side .card{width:100%;height:calc(var(--vh,1vh)*88);border-radius:22px 22px 0 0;animation:slup .2s ease-out}@keyframes slup{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}}
 @media(prefers-reduced-motion:reduce){.modal.side .card{animation:none}}
 @media(prefers-reduced-motion:reduce){.modal.top .card{animation:none}}
 
@@ -487,7 +487,7 @@ header{gap:12px}
 .dwr.open{pointer-events:auto}
 .dsc{position:absolute;inset:0;background:rgba(18,48,47,.45);opacity:0;transition:opacity .22s}
 .dwr.open .dsc{opacity:1}
-.dpn{position:absolute;top:0;bottom:0;left:0;width:min(300px,84vw);background:var(--card);border-radius:0 22px 22px 0;box-shadow:8px 0 32px rgba(10,60,57,.28);transform:translateX(-104%);transition:transform .25s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.dpn{position:absolute;top:0;bottom:0;left:0;width:min(300px,calc(var(--vw,1vw)*84));background:var(--card);border-radius:0 22px 22px 0;box-shadow:8px 0 32px rgba(10,60,57,.28);transform:translateX(-104%);transition:transform .25s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));overflow-y:auto}
 .dwr.open .dpn{transform:none}
 .dph2{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 14px}
 .dbrand{font-weight:800;font-size:21px;letter-spacing:-.8px;color:var(--teal2);line-height:1}
@@ -514,9 +514,9 @@ header{gap:12px}
 /* Educlawd CRM · App shell: header + bottom bar stay put, only the content scrolls */
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 :root{padding-top:0!important;padding-bottom:0!important}
-body{display:flex;flex-direction:column;height:100vh;height:100dvh;position:fixed;inset:0;width:100%}
+body{display:flex;flex-direction:column;height:calc(var(--vh,1vh)*100);height:calc(var(--vh,1dvh)*100);position:fixed;inset:0;width:100%}
 header{flex:none;position:relative!important;top:auto;z-index:8;padding-top:calc(12px + env(safe-area-inset-top,0px))}
-.app{flex:1 1 auto;min-height:0;width:100%;max-width:none;margin:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px max(16px,calc((100vw - 1280px)/2))}
+.app{flex:1 1 auto;min-height:0;width:100%;max-width:none;margin:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px max(16px,calc((calc(var(--vw,1vw)*100) - 1280px)/2))}
 @media (max-width:800px),(pointer:coarse) and (max-device-width:800px){
   .app{padding:0}
   .card{min-height:100%}
@@ -780,7 +780,7 @@ header{flex:none;position:relative!important;top:auto;z-index:8;padding-top:calc
 .exh .tot .dn{color:#b91c1c}.exh .tot .up{color:#15803d;margin-left:10px}
 .exc{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-bottom:6px}
 .exc b{font-size:14.5px}.exc small{display:block;color:var(--mute);font-size:12px}
-.exclist{max-height:46vh;overflow:auto;margin-bottom:12px}
+.exclist{max-height:calc(var(--vh,1vh)*46);overflow:auto;margin-bottom:12px}
 .lbw{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .lbw .lb{border:0;border-radius:0}
 .lb tr.tt td{background:var(--soft);font-weight:700}
@@ -1131,7 +1131,7 @@ input.ro{background:var(--soft)!important;color:var(--mute);border-style:dashed;
 /* iOS: keep every page and sheet static — no sideways drag, no zoom-on-focus, no rubber-band */
 html,body{overflow-x:hidden;max-width:100%;touch-action:pan-y}
 .modal{overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y}
-.modal .card{overflow-x:hidden;overscroll-behavior:contain;max-width:100vw;touch-action:pan-y}
+.modal .card{overflow-x:hidden;overscroll-behavior:contain;max-width:calc(var(--vw,1vw)*100);touch-action:pan-y}
 .modal .card *{max-width:100%}
 .grid>*,.modal .card>*{min-width:0}
 input,select,textarea{min-width:0;max-width:100%}
@@ -2037,7 +2037,7 @@ function render0(){
 let navArmed=false,navSkip=false;
 // Chrome's "Desktop site" setting ignores the viewport meta and lays the page out ~980px wide. On a real phone, scale it back down so the app always looks like the mobile app.
 (function(){try{const fit=()=>{const sw=screen.width,w=innerWidth,h=document.documentElement.style;
- if(matchMedia("(pointer:coarse) and (max-device-width:800px)").matches&&sw&&w>sw*1.15){h.zoom=(w/sw).toFixed(3)}else if(h.zoom){h.zoom=""}};
+ if(matchMedia("(pointer:coarse) and (max-device-width:800px)").matches&&sw&&w>sw*1.15){const z=w/sw;h.zoom=z.toFixed(3);h.setProperty("--vh",innerHeight/z/100+"px");h.setProperty("--vw",w/z/100+"px")}else if(h.zoom){h.zoom="";h.removeProperty("--vh");h.removeProperty("--vw")}};
  fit();addEventListener("resize",fit);addEventListener("orientationchange",()=>setTimeout(fit,200))}catch(e){}})();
 const onPhone=()=>matchMedia("(max-width:800px),(pointer:coarse) and (max-device-width:800px)").matches;
 const atHome=()=>gtab==="home"&&!sel&&!$("#modalRoot").innerHTML&&!$("#drawerRoot .dwr.open");
