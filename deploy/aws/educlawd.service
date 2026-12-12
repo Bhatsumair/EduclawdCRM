@@ -1,0 +1,37 @@
+[Unit]
+Description=Educlawd CRM
+Documentation=https://github.com/Bhatsumair/EduclawdCRM
+After=network-online.target mysql.service
+Wants=network-online.target
+Requires=mysql.service
+
+[Service]
+Type=simple
+User=educlawd
+Group=educlawd
+WorkingDirectory=/opt/educlawd
+EnvironmentFile=/etc/educlawd/env
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=5
+# MySQL can still be opening up when the box boots; keep retrying rather than giving up.
+StartLimitIntervalSec=0
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=educlawd
+
+# The app only ever reads its own folder and talks to MySQL on localhost.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/educlawd
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

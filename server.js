@@ -15,9 +15,23 @@ const webpush = require("web-push");
 const PORT = process.env.PORT || 3000;
 const DB_URL = process.env.MYSQL_URL || process.env.DATABASE_URL;
 if (!DB_URL) {
-  console.error("MYSQL_URL is not set. In Railway: app service -> Variables -> add MYSQL_URL = ${{MySQL.MYSQL_URL}}");
+  console.error("MYSQL_URL is not set. On AWS it belongs in /etc/educlawd/env; on Railway, add MYSQL_URL = ${{MySQL.MYSQL_URL}} to the app service's Variables.");
   process.exit(1);
 }
+
+/* MySQL 8 authenticates with caching_sha2_password, which needs the server's RSA
+   public key whenever the connection is not encrypted. Fetching that key is unsafe
+   over a network a third party could sit on, so mysql2 refuses by default. When the
+   database is on this same machine the connection never leaves it and there is no
+   such network path, so allow it there and nowhere else. */
+const DB_IS_LOCAL = (() => {
+  try {
+    const h = new URL(DB_URL).hostname;
+    return h === "127.0.0.1" || h === "localhost" || h === "::1" || h === "[::1]";
+  } catch (e) {
+    return false;
+  }
+})();
 
 const pool = mysql.createPool({
   uri: DB_URL,
@@ -25,6 +39,7 @@ const pool = mysql.createPool({
   connectionLimit: 10,
   timezone: "Z",
   charset: "utf8mb4",
+  ...(DB_IS_LOCAL ? { allowPublicKeyRetrieval: true } : {}),
 });
 
 const SESSION_DAYS = 30;
@@ -479,7 +494,7 @@ async function ensureAdmin() {
   const pw = process.env.ADMIN_PASSWORD || "";
   const un = String(process.env.ADMIN_USERNAME || "educlawdcrm").trim().toLowerCase();
   if (pw.length < 6) {
-    console.warn("No admin user exists yet. Set ADMIN_PASSWORD (6+ characters) in the Variables tab and redeploy.");
+    console.warn("No admin user exists yet. Set ADMIN_PASSWORD (6+ characters) — on AWS in /etc/educlawd/env, then systemctl restart educlawd; on Railway in the Variables tab.");
     return;
   }
   const hash = await bcrypt.hash(pw, 10);
