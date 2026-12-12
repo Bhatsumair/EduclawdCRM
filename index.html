@@ -2727,7 +2727,9 @@ function networkView(f){
   const list=won.filter(s=>!f||((s.name||"")+" "+(s.city||"")+" "+(netOf(s).person||"")+" "+salesOf(s)+" "+sidOf(s)).toLowerCase().includes(f))
     .sort((a,b)=>sn(a)-sn(b)||(a.name||"").localeCompare(b.name||""));
   if(!list.length)return noMatch("No schools match your search");
-  return `<div class="nlist">`+list.map(s=>{const py=netPay(s),done=netDone(s),full=py.val>0&&py.paid>=py.val;
+  const tot=won.reduce((t,s)=>{const q=netPay(s);t.val+=q.val;t.paid+=q.paid;t.due+=q.due;if(q.val)t.n++;return t},{val:0,paid:0,due:0,n:0});
+  const cards=`<div class="kgrid k3 lbl nkpi">${insKc("#4f46e5",P.claim,inrS(fromP(tot.val)),"Contract value",tot.n+" of "+won.length+" school"+(won.length===1?"":"s")+" with a value")}${insKc("#16a34a",P.check,inrS(fromP(tot.paid)),"Collected",(tot.val?Math.round(tot.paid*100/tot.val):0)+"% of contract value")}${insKc("#d97706",P.cal,inrS(fromP(tot.due)),"Upcoming","Still to collect")}</div>`;
+  return cards+`<div class="nlist">`+list.map(s=>{const py=netPay(s),done=netDone(s),full=py.val>0&&py.paid>=py.val;
     const [sl,scl]=!done?["Details pending","s-Lead"]:full?["Paid in full","s-Won"]:py.paid?["Part paid","s-Proposal"]:["Unpaid","s-Lead"];
     const col=!done?"#d97706":full?"#16a34a":"#0d7f7a";
     return `<div class="it ncard kcard ${s.id===nsel?"on":""}" style="--c:${col}" data-nsel="${s.id}">
