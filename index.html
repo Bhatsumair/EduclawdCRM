@@ -1307,17 +1307,16 @@ input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-an
 .hm-h>svg{color:#b42318}.hm-h .n{font-size:12.5px;padding:2px 9px;border-radius:99px;background:#f3e7d1;color:#5f4a30}
 .hm-h select{margin:0 0 0 auto;width:auto;height:36px;min-height:0;padding:0 12px;border-radius:11px;border:1px solid var(--line);background-color:#fffdf8;color:#5f4a30;font-size:13.5px;font-weight:600;box-shadow:none}.hm-h select{padding-right:32px}
 .hm-p{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
-.hm-p>div{padding:16px;cursor:pointer;display:flex;flex-direction:column;min-width:0}.hm-p>div:hover{border-color:color-mix(in srgb,var(--c) 45%,var(--line))}
-.hm-m{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:13.5px;color:color-mix(in srgb,var(--c) 85%,#000);background:color-mix(in srgb,var(--c) 12%,#fff)}
-.hm-t{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center}.hm-t .hm-m{width:46px;height:46px;font-size:15.5px}.hm-t b{font-size:16px;font-weight:650}
-.hm-t .v{text-align:right;font-weight:700;font-size:16px}.hm-t .v small{display:block;font-weight:500}
-.hm-g{display:flex;gap:3px;margin:15px 0 7px}.hm-g i{height:5px;flex:1;border-radius:3px;background:#efe4cf}.hm-g i.f{background:var(--c)}
-.hm-l{display:flex;justify-content:space-between;gap:8px;font-weight:650;font-size:13.5px}.hm-l small{font-weight:500}
-.hm-n{display:flex;gap:10px;align-items:center;margin-top:13px;padding:10px 12px;border-radius:12px;background:#e9f4f1;color:var(--teal2)}.hm-n>div{min-width:0}
-.hm-n span{display:block;font-size:12.5px;font-weight:600}.hm-n b{font-weight:600;color:var(--ink)}.hm-n.od{background:#fbefea;color:#b42318}.hm-n.hm-nil{background:#f7f0e2;color:#6b5540}
-.hm-a{display:flex;gap:8px;margin-top:auto;padding-top:12px}
-.hm-a>*{all:unset;box-sizing:border-box;cursor:pointer;height:44px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:13.5px;color:var(--teal2);flex:1}
-.hm-a .sq{flex:0 0 44px}.hm-a .p{background:var(--teal);border-color:var(--teal);color:#fff}
+.hm-p>div{padding:13px 14px;cursor:pointer;min-width:0}.hm-p>div:hover{border-color:color-mix(in srgb,var(--c) 45%,var(--line))}
+.hm-m{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:14.5px;color:color-mix(in srgb,var(--c) 85%,#000);background:color-mix(in srgb,var(--c) 12%,#fff)}
+.hm-t{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center}.hm-t b{font-size:16px;font-weight:650}.hm-t small{font-size:12.5px}
+.hm-t .v{text-align:right;font-weight:700;font-size:16px}.hm-t .v small{display:block;font-weight:600;color:color-mix(in srgb,var(--c) 82%,#000)}
+.hm-g{display:flex;gap:3px;margin:11px 0 10px}.hm-g i{height:5px;flex:1;border-radius:3px;background:#efe4cf}.hm-g i.f{background:var(--c)}
+.hm-n{flex:1;min-width:0;color:var(--teal2)}.hm-n.od{color:#b42318}.hm-n.hm-nil{color:#6b5540}
+.hm-n>span{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600}.hm-n b{font-weight:600;color:var(--ink)}
+.hm-a{display:flex;align-items:center;gap:8px}
+.hm-a>a,.hm-a>button{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);display:grid;place-items:center;color:var(--teal2)}
+.hm-a .p{background:var(--teal);border-color:var(--teal);color:#fff}
 .hm-a>:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 @media (min-width:801px) and (not ((pointer:coarse) and (max-device-width:800px))){.homev #add{display:flex;align-items:center;white-space:nowrap;width:auto;padding:0 20px;gap:8px;font-size:14px;font-weight:650}.homev #add .addl{display:inline}}
 @media (min-width:801px) and (max-width:1100px){.bntx p{max-width:170px}.bntx h1{font-size:26px}.bnr>svg{right:-70px}.hm-k b{font-size:20px;white-space:nowrap}}
@@ -1953,10 +1952,9 @@ const hmSub=s=>esc([s.city||s.state,s.board].filter(Boolean).join(", ")||"No loc
 const hmStu=s=>+(s.strength||(s.deal&&s.deal.students))||0;
 function hmCard(s){
   const st=s.stage||"Lead",t=hmNext(s),w=t&&hmWhen(t),v=insVal(s),n=hmStu(s),ph=hmPhone(s),all=STAGES.filter(x=>x!=="Lost"),at=all.indexOf(st);
-  return `<div class="hm-c" style="--c:${STC[st]||"#64748b"}" data-sel="${s.id}"><div class="hm-t"><span class="hm-m">${esc(hmIni(s))}</span><div style="min-width:0"><b class="ell">${esc(s.name)}</b><small class="ell">${hmSub(s)}</small></div>${v?`<span class="v">${inrS(v)}<small>a year</small></span>`:""}</div>
-  <div class="hm-g">${all.map((x,i)=>`<i class="${i<=at?"f":""}"></i>`).join("")}</div><div class="hm-l"><span>${esc(st)}${s.priority==="High"?"":" "+prTag(s.priority)}</span>${n?`<small>${n.toLocaleString("en-IN")} students</small>`:""}</div>
-  <div class="hm-n ${!t?"hm-nil":w.od?"od":""}">${sv(!t?P.info:w.od?P.alert:P.cal,20)}<div><span>${t?esc(w.txt):"No next step"}</span><b class="ell">${t?esc(t.title):"Open to plan a task"}</b></div></div>
-  <div class="hm-a">${ph?`<a class="p" href="${esc(callHref(ph))}" target="_top">${sv(P.phone,17)}Call</a><a href="${esc(waHref(ph))}" target="_blank" rel="noopener">${sv(HM_WA,17)}WhatsApp</a>`:`<button data-sel="${s.id}" data-tabto="contacts">${sv(P.users,17)}Add a contact</button>`}<a class="sq" href="${esc(mapUrl(s))}" target="_blank" rel="noopener" title="Map" aria-label="Map">${sv(P.pin,18)}</a>${ph?`<button class="sq" data-sel="${s.id}" data-tabto="contacts" title="Contacts" aria-label="Contacts">${sv(P.users,18)}</button>`:""}</div></div>`;
+  return `<div class="hm-c" style="--c:${STC[st]||"#64748b"}" data-sel="${s.id}"><div class="hm-t"><span class="hm-m">${esc(hmIni(s))}</span><div style="min-width:0"><b class="ell">${esc(s.name)}</b><small class="ell">${hmSub(s)}${n?", "+n.toLocaleString("en-IN")+" students":""}</small></div><span class="v">${v?inrS(v):"&nbsp;"}<small>${esc(st)}</small></span></div>
+  <div class="hm-g">${all.map((x,i)=>`<i class="${i<=at?"f":""}"></i>`).join("")}</div>
+  <div class="hm-a"><div class="hm-n ${!t?"hm-nil":w.od?"od":""}"><span>${t?esc(w.txt):"No next step"}${s.priority==="High"?"":" "+prTag(s.priority)}</span><b class="ell">${t?esc(t.title):"Open to plan a task"}</b></div>${ph?`<a class="p" href="${esc(callHref(ph))}" target="_top" title="Call" aria-label="Call ${esc(s.name)}">${sv(P.phone,18)}</a><a href="${esc(waHref(ph))}" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp ${esc(s.name)}">${sv(HM_WA,18)}</a>`:`<button data-sel="${s.id}" data-tabto="contacts" title="Add a contact" aria-label="Add a contact for ${esc(s.name)}">${sv(P.users,18)}</button>`}</div></div>`;
 }
 function homeView(f){
   if(!schools.length)return noMatch("<div style='font-size:34px'>🏫</div>No schools yet.<br><small>Tap the yellow + button to add your first school</small>");
