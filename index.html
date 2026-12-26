@@ -2309,7 +2309,7 @@ function expensesView(f){
   if(!isAdmin())return noMatch("Only the admin can see this module");
   const byDate=(a,b)=>(b.date||"").localeCompare(a.date||"")||(b.created||"").localeCompare(a.created||"");
   const all=outRecs().concat(claimExp()).sort(byDate),mine=inRecs().sort(byDate);
-  const kIn=incList().length+mine.length,bal=incomeTot("all")-sumP(all),inM=d=>exm==="all"||monKey(d)===exm,now=todayISO().slice(0,7);
+  const kIn=incList().length+mine.length,inM=d=>exm==="all"||monKey(d)===exm,now=todayISO().slice(0,7);
   const months=[...new Set([now,...all.map(e=>monKey(e.date)),...mine.map(e=>monKey(e.date)),...payMonths()].filter(Boolean))].sort().reverse();
   if(exm!=="all"&&!months.includes(exm))exm="all";
   exc="all";
@@ -2322,8 +2322,8 @@ function expensesView(f){
     const chips=`<div class="ety">${[["all","All",nIn+nOut],["in","Income",nIn],["out","Expense",nOut]].map(([k,l,n])=>`<button class="${ety===k?"on":""}" aria-pressed="${ety===k}" data-ety="${k}">${l} ${n}</button>`).join("")}</div>`;
     return `<div class="fz"><div>${f?"":`<button class="fz-a" data-et="ov" style="margin:-6px 0 8px">${sv(P.back,17)}Finance overview</button>`}${strip}${chips}</div>${expTx(ety==="in"?[]:list,ety==="out"?[]:ilist,ety==="out"?[]:coll,f)}</div>`;
   }
-  const mIn=sumP(ilist)+sumP(coll),mOut=sumP(list),per=exm==="all"?"":" in "+monLabel(exm).split(" ")[0];
-  const card=`<div class="fz-c fz-b">${strip}<small>Balance today</small><h2 class="${bal<0?"neg":""}">${inrSign(fromP(bal))}</h2><div class="fz-io"><button data-fnl="in"><span>${sv(FN_DN,15)}In</span><b>${inr(fromP(mIn))}</b></button><button data-fnl="out"><span>${sv(FN_UP,15)}Out</span><b>${inr(fromP(mOut))}</b></button></div></div>`;
+  const mIn=sumP(ilist)+sumP(coll),mOut=sumP(list),net=mIn-mOut,per=exm==="all"?"":" in "+monLabel(exm).split(" ")[0];
+  const card=`<div class="fz-c fz-b">${strip}<small>${net<0?"Net Loss":"Net Profit"}</small><h2 class="${net<0?"neg":""}">${inr(fromP(Math.abs(net)))}</h2><div class="fz-io"><button data-fnl="in"><span>${sv(FN_DN,15)}In</span><b>${inr(fromP(mIn))}</b></button><button data-fnl="out"><span>${sv(FN_UP,15)}Out</span><b>${inr(fromP(mOut))}</b></button></div></div>`;
   if(!all.length&&!kIn)return `<div class="fz">${card}${noMatch("<div style='font-size:34px'>🧾</div>No transactions yet.<br><small>Tap Income or Expense above to record the first one</small>")}</div>`;
   /* last six months; older months slide the window back */
   let end=months[0]>now?months[0]:now;const win=e=>{const o=[e];while(o.length<6)o.unshift(prevMon(o[0]));return o};
