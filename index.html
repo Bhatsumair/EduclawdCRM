@@ -2336,7 +2336,7 @@ function expensesView(f){
     return `<div class="fz-c"><div class="fz-h">${hd}<small>${inr(fromP(t))}</small></div>${rows.map(r=>`<button class="fz-k ${tone==="inn"?"in":""}" data-catsh="${catSh.push({name:r.name,col:tone==="inn"?"#008f7e":"#d9622b",tone,recs:r.recs||[]})-1}"><span class="ell">${esc(r.name)}</span><b>${inr(fromP(r.t))}</b><u><i style="width:${mx?r.t*100/mx:0}%"></i></u></button>`).join("")||`<p class="fz-n">${none}</p>`}</div>`};
   const rec=fnRows(list,ilist,coll),n=rec.length;
   const recent=`<div class="fz-c"><div class="fz-h">${exm==="all"?"Recent":"Transactions"}${n?`<button class="fz-a" data-fnl="all">See all ${n}</button>`:""}</div>${rec.slice(0,6).map(e=>fnRow(e,1)).join("")||`<p class="fz-n">Nothing recorded${per}.</p>`}</div>`;
-  return `<div class="fz fz-2"><div class="fz-col">${card}${chart}${cats("Where it went",brkRows(list),"out","No expenses"+per+".")}</div><div class="fz-col">${recent}${cats("Where it came from",brkRows(ilist,{name:"School payments",n:coll.length,t:sumP(coll),recs:coll}),"inn","No income"+per+".")}
+  return `<div class="fz fz-2"><div class="fz-col">${card}${chart}${recent}</div><div class="fz-col">${cats("Where it went",brkRows(list),"out","No expenses"+per+".")}${cats("Where it came from",brkRows(ilist,{name:"School payments",n:coll.length,t:sumP(coll),recs:coll}),"inn","No income"+per+".")}
     <button class="fz-a" data-ex="cats" style="margin:0 2px">${sv(P.pencil,16)}Rename or delete categories</button></div></div>`;
 }
 const prevMon=m=>{const[y,mo]=m.split("-").map(Number),d=new Date(y,mo-2,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
