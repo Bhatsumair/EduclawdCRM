@@ -2323,7 +2323,7 @@ function expensesView(f){
     return `<div class="fz"><div>${f?"":`<button class="fz-a" data-et="ov" style="margin:-6px 0 8px">${sv(P.back,17)}Finance overview</button>`}${strip}${chips}</div>${expTx(ety==="in"?[]:list,ety==="out"?[]:ilist,ety==="out"?[]:coll,f)}</div>`;
   }
   const mIn=sumP(ilist)+sumP(coll),mOut=sumP(list),per=exm==="all"?"":" in "+monLabel(exm).split(" ")[0];
-  const card=`<div class="fz-c fz-b">${strip}<small>Balance today</small><h2 class="${bal<0?"neg":""}">${inrSign(fromP(bal))}</h2><div class="fz-io"><button data-fnl="in"><span>${sv(FN_DN,15)}Money in</span><b>${inr(fromP(mIn))}</b></button><button data-fnl="out"><span>${sv(FN_UP,15)}Money out</span><b>${inr(fromP(mOut))}</b></button></div></div>`;
+  const card=`<div class="fz-c fz-b">${strip}<small>Balance today</small><h2 class="${bal<0?"neg":""}">${inrSign(fromP(bal))}</h2><div class="fz-io"><button data-fnl="in"><span>${sv(FN_DN,15)}In</span><b>${inr(fromP(mIn))}</b></button><button data-fnl="out"><span>${sv(FN_UP,15)}Out</span><b>${inr(fromP(mOut))}</b></button></div></div>`;
   if(!all.length&&!kIn)return `<div class="fz">${card}${noMatch("<div style='font-size:34px'>🧾</div>No transactions yet.<br><small>Tap Income or Expense above to record the first one</small>")}</div>`;
   /* last six months; older months slide the window back */
   let end=months[0]>now?months[0]:now;const win=e=>{const o=[e];while(o.length<6)o.unshift(prevMon(o[0]));return o};
