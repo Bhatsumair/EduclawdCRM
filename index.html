@@ -2290,9 +2290,6 @@ const flowOf=o=>o&&o.flow==="in"?"in":"out";
 const outRecs=()=>expenses.filter(e=>flowOf(e)==="out");
 const inRecs=()=>expenses.filter(e=>flowOf(e)==="in");
 const catsFor=fl=>excats.filter(c=>flowOf(c)===fl).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
-const DEF_CATS={out:["Salaries","Travel","Marketing & Ads","Software & Hosting","Rent & Office","Utilities & Internet","Food & Meals","Miscellaneous"],in:["Consulting","Training","Other income"]};
-const catSugg=fl=>{const have=new Set(catsFor(fl).map(c=>(c.name||"").toLowerCase()));return DEF_CATS[fl].filter(n=>!have.has(n.toLowerCase()))}; // ready-made names offered in the form until you add your own
-const catFirst=fl=>(catsFor(fl)[0]||{}).id||(catSugg(fl)[0]?"def:"+catSugg(fl)[0]:"");
 const catsSorted=()=>excats.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||""));
 /* income = payments collected in the Payments module + income records added here */
 const payIncome=m=>{let t=0;payments.forEach(p=>(p.installments||[]).forEach(i=>{if(i.paidOn&&(m==="all"||monKey(i.paidOn)===m))t+=toP(paidAmt(i))}));return t};
@@ -2395,7 +2392,7 @@ function expForm(x){
   efd=x?{...x}:{id:"exp_"+uid(),_kind:"expense",flow:"out",catId:(exc!=="all"&&catOf(exc)?exc:"")||"",title:"",paidTo:"",amount:"",date:todayISO(),mode:"UPI",ref:"",notes:""};
   efd.flow=flowOf(efd);
   if(!x&&efd.catId&&flowOf(catOf(efd.catId))!=="out")efd.catId="";
-  if(!efd.catId)efd.catId=catFirst(efd.flow);
+  if(!efd.catId)efd.catId=(catsFor(efd.flow)[0]||{}).id||"";
   expDraw();
 }
 function efGrab(){
@@ -2404,13 +2401,13 @@ function efGrab(){
   Object.assign(efd,{title:t?t.value.trim():efd.title||"",paidTo:val("ex_paid"),amount:val("ex_amt"),date:val("ex_date"),
     mode:val("ex_mode"),ref:val("ex_ref"),notes:val("ex_notes"),catId:c==="__new"?"":c,newcat:c==="__new"?val("ex_newcat"):""});
 }
-function efFlip(fl){if(!efd||efd.flow===fl)return;efGrab();efd.flow=fl;efd.newcat="";efd.catId=catFirst(fl);expDraw()}
+function efFlip(fl){if(!efd||efd.flow===fl)return;efGrab();efd.flow=fl;efd.newcat="";efd.catId=(catsFor(fl)[0]||{}).id||"";expDraw()}
 function expDraw(){
-  const e=efd,inc=e.flow==="in",cs=catsFor(e.flow),sg=catSugg(e.flow),nc=!e.catId;
+  const e=efd,inc=e.flow==="in",cs=catsFor(e.flow),nc=!cs.length||!e.catId;
   modal(`<h3>${efEdit?"Edit":"Record"} ${inc?"income":"expense"}</h3>
   <div class="seg2 fseg"><button type="button" class="${inc?"":"on"}" data-exf="out">▾ Expense</button><button type="button" class="${inc?"on":""}" data-exf="in">▴ Income</button></div>
   ${inc?"":fld("ex_title","Title",e.title)}
-  <label>${inc?"Income category":"Expense category"}</label><select id="ex_cat">${cs.map(c=>`<option value="${c.id}" ${c.id===e.catId?"selected":""}>${esc(c.name)}</option>`).join("")}${sg.length?`<optgroup label="${cs.length?"Suggested":"Pick a category"}">${sg.map(n=>`<option value="def:${esc(n)}" ${"def:"+n===e.catId?"selected":""}>${esc(n)}</option>`).join("")}</optgroup>`:""}<option value="__new" ${nc?"selected":""}>➕ Add new category…</option></select>
+  <label>${inc?"Income category":"Expense category"}</label><select id="ex_cat">${cs.map(c=>`<option value="${c.id}" ${c.id===e.catId?"selected":""}>${esc(c.name)}</option>`).join("")}<option value="__new" ${nc?"selected":""}>➕ Add new category…</option></select>
   <input id="ex_newcat" placeholder="New ${inc?"income":"expense"} category name" autocomplete="off" value="${esc(e.newcat||"")}" style="margin-top:6px;${nc?"":"display:none"}">
   <div class="grid">${fld("ex_paid",inc?"Received from":"Paid to",e.paidTo)}${fld("ex_amt","Amount (₹)",e.amount,"number")}${fld("ex_date",inc?"Received on":"Expense date",e.date||todayISO(),"date")}<div><label>${inc?"Received via":"Payment mode"}</label><select id="ex_mode">${optsSel(EXP_MODES,e.mode||"UPI")}</select></div>${fld("ex_ref",inc?"Receipt / reference no.":"Bill / reference no.",e.ref)}</div>
   <label>Notes (optional)</label><textarea id="ex_notes" placeholder="${inc?"e.g. what this payment was for":"e.g. what this payment covers"}">${esc(e.notes||"")}</textarea>
@@ -2423,9 +2420,8 @@ function saveExpense(id){
   const old=expenses.find(x=>x.id===id),fl=efd?efd.flow:"out",inc=fl==="in";
   const tf=document.getElementById("ex_title"),ti=tf?tf.value.trim():"";
   if(!inc&&!ti)return err("Enter a title for this expense");
-  let cid=val("ex_cat"),dn="";
-  if(cid.startsWith("def:")){dn=cid.slice(4);cid="__new"}
-  if(cid==="__new"){const n=dn||val("ex_newcat");if(!n)return err("Enter the new category name");
+  let cid=val("ex_cat");
+  if(cid==="__new"){const n=val("ex_newcat");if(!n)return err("Enter the new category name");
     const ex=excats.find(c=>flowOf(c)===fl&&(c.name||"").toLowerCase()===n.toLowerCase());
     if(ex)cid=ex.id;else{const c={id:"exc_"+uid(),_kind:"expcat",flow:fl,name:n,created:new Date().toISOString(),createdBy:me?me.name:""};saveExpDoc(c);cid=c.id}}
   if(!cid)return err("Select a category");
