@@ -1199,7 +1199,7 @@ body.homepg{background:linear-gradient(180deg,#fcfaf4,#f8f1e3)}
 .hm{font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}.hm small{font-size:13px;color:#7b6650}
 .hm svg{flex:none;display:block}.hm .ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hm-c{background:#fffdf8;border:1px solid var(--line);border-radius:16px}
-.hm-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.hm-k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .hm-k>div{padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:1px 8px}.hm-k>[data-hgo]{cursor:pointer}
 .hm-k .l{font-size:13px;font-weight:550;color:#6b5540}.hm-k b{font-size:25px;line-height:1.25;letter-spacing:-.6px;font-weight:700}
 .hm-k .i{grid-area:1/2/3/3;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 11%,#fff)}.hm-k small{grid-column:1/3}
@@ -1899,9 +1899,9 @@ function homeView(f){
   const rows=schools.filter(s=>hit(s)).sort(cmp),hi=rows.filter(s=>s.priority==="High"),rest=rows.filter(s=>s.priority!=="High"); // high priority sits on top for every member
   let top="";
   if(!f){ // while searching, show only the results
-    const by=g=>schools.filter(s=>stOf(s)===g),val=l=>fromP(l.reduce((a,s)=>a+toP(insVal(s)),0)),won=by("Won"),lost=by("Lost"),open=schools.filter(s=>!["Won","Lost"].includes(stOf(s))),late=open.filter(s=>["Proposal sent","Negotiation","Contract Signed"].includes(stOf(s))),c=taskCount(),mk=todayISO().slice(0,7),wm=won.filter(s=>wonOn(s).slice(0,7)===mk).length;
+    const by=g=>schools.filter(s=>stOf(s)===g),won=by("Won"),lost=by("Lost"),open=schools.filter(s=>!["Won","Lost"].includes(stOf(s))),c=taskCount();
     const k=(col,ic,l,v,sub,go)=>`<div class="hm-c" style="--c:${col}"${go?` data-hgo="${go}"`:""}><span class="l">${l}</span><b>${v}</b><span class="i">${sv(ic,19)}</span><small>${sub}</small></div>`;
-    top=`<div class="hm-k">${k("#0d7f7a",P.cap,"Total schools",schools.length,`${open.length} open, ${won.length} won, ${lost.length} lost`)}${k("#b42318",P.alert,"Overdue tasks",c.od,c.od?(c.old?`Oldest is ${c.old} day${c.old===1?"":"s"} late`:"All from today"):"You're up to date","tasks")}${k("#6d4bc3",HM_UP,"Open pipeline",inrS(val(open)),inrS(val(late))+" in late stages","deals")}${k("#a15c07",HM_CUP,"Deals won",won.length,wm+" this month")}</div>`;
+    top=`<div class="hm-k">${k("#0d7f7a",P.cap,"Total schools",schools.length,`${open.length} open, ${won.length} won, ${lost.length} lost`)}${k("#b42318",P.alert,"Overdue tasks",c.od,c.od?(c.old?`Oldest is ${c.old} day${c.old===1?"":"s"} late`:"All from today"):"You're up to date","tasks")}</div>`;
   }
   const sort=`<select data-hsort aria-label="Sort schools">${[["new","Newest first"],["name","Name A to Z"],["next","Next step first"]].map(([v,l])=>`<option value="${v}" ${hsort===v?"selected":""}>${l}</option>`).join("")}</select>`;
     return `<div class="hm">${top}${hi.length?`<div class="hm-h">${sv(P.flag,18)}Priority schools <span class="n">${hi.length}</span></div><div class="hm-p">${hi.map(hmCard).join("")}</div>`:""}
