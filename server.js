@@ -456,6 +456,7 @@ app.get("/index.html", sendFile("index.html"));
 app.get("/sw.js", sendFile("sw.js", "application/javascript"));
 app.get("/manifest.webmanifest", sendFile("manifest.webmanifest", "application/manifest+json"));
 app.use("/icons", express.static(path.join(__dirname, "icons"), { maxAge: "7d" }));
+app.use("/fonts", express.static(path.join(__dirname, "fonts"), { maxAge: "30d" }));
 
 /* ---------- start-up: create tables + first admin if missing ---------- */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
